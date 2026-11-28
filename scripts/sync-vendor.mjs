@@ -42,8 +42,7 @@ const copies = [
     "node_modules/jQuery-QueryBuilder/dist/css/query-builder.dark.css",
     "query-builder/query-builder.dark.css",
   ],
-  // Jspreadsheet CE + Formula + jSuites
-  ["node_modules/@jspreadsheet/formula/dist/index.js", "jspreadsheet/formula.js"],
+  // Jspreadsheet CE + jSuites
   ["node_modules/jspreadsheet-ce/dist/index.js", "jspreadsheet/index.js"],
   ["node_modules/jspreadsheet-ce/dist/jspreadsheet.css", "jspreadsheet/jspreadsheet.css"],
   [

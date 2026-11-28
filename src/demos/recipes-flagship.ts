@@ -566,7 +566,6 @@ function isSimpleBasicAst(ast) {
       vendorJs: [
         "/vendor/jquery/jquery.min.js",
         "/vendor/jsuites/jsuites.js",
-        "/vendor/jspreadsheet/formula.js",
         "/vendor/jspreadsheet/index.js",
         "/vendor/papaparse/papaparse.min.js",
         "/vendor/chartjs/chart.umd.min.js",
@@ -653,6 +652,147 @@ function sanitizeCsvCell(v) {
   var s = String(v == null ? "" : v);
   return /^[=+\\-@\\t\\r]/.test(s) ? "'" + s : s;
 }
+
+// Safe recursive-descent formula evaluator (no eval / no new Function)
+window.formula = function (expr, vars) {
+  var src = String(expr || "").trim();
+  var tokens = [];
+  var i = 0;
+  while (i < src.length) {
+    var ch = src[i];
+    if (/\\s/.test(ch)) { i++; continue; }
+    if (/[0-9.]/.test(ch)) {
+      var num = "";
+      while (i < src.length && /[0-9.]/.test(src[i])) num += src[i++];
+      var n = Number(num);
+      if (!Number.isFinite(n)) throw new Error("Invalid number");
+      tokens.push({ t: "num", v: n });
+      continue;
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      var id = "";
+      while (i < src.length && /[A-Za-z0-9_]/.test(src[i])) id += src[i++];
+      tokens.push({ t: "id", v: id.toUpperCase() });
+      continue;
+    }
+    if ("+-*/(),:".indexOf(ch) !== -1) {
+      tokens.push({ t: ch, v: ch });
+      i++;
+      continue;
+    }
+    throw new Error("Unsupported token: " + ch);
+  }
+  var pos = 0;
+  function peek() { return tokens[pos]; }
+  function next() { return tokens[pos++]; }
+  function colToNum(col) {
+    var n = 0;
+    for (var k = 0; k < col.length; k++) n = n * 26 + (col.charCodeAt(k) - 64);
+    return n;
+  }
+  function numToCol(n) {
+    var s = "";
+    while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+  function cellVal(ref) {
+    if (!vars || !Object.prototype.hasOwnProperty.call(vars, ref)) return 0;
+    var v = Number(vars[ref]);
+    return Number.isFinite(v) ? v : 0;
+  }
+  function expandRange(a, b) {
+    var m1 = /^([A-Z]+)([0-9]+)$/.exec(a);
+    var m2 = /^([A-Z]+)([0-9]+)$/.exec(b);
+    if (!m1 || !m2) throw new Error("Invalid range");
+    var c1 = colToNum(m1[1]), c2 = colToNum(m2[1]);
+    var r1 = Number(m1[2]), r2 = Number(m2[2]);
+    var out = [];
+    for (var c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) {
+      for (var r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+        out.push(cellVal(numToCol(c) + r));
+      }
+    }
+    return out;
+  }
+  function parseExpr() {
+    var left = parseTerm();
+    while (peek() && (peek().t === "+" || peek().t === "-")) {
+      var op = next().t;
+      var right = parseTerm();
+      left = op === "+" ? left + right : left - right;
+    }
+    return left;
+  }
+  function parseTerm() {
+    var left = parseUnary();
+    while (peek() && (peek().t === "*" || peek().t === "/")) {
+      var op = next().t;
+      var right = parseUnary();
+      if (op === "/") {
+        if (right === 0) throw new Error("Division by zero");
+        left = left / right;
+      } else {
+        left = left * right;
+      }
+    }
+    return left;
+  }
+  function parseUnary() {
+    if (peek() && peek().t === "+") { next(); return parseUnary(); }
+    if (peek() && peek().t === "-") { next(); return -parseUnary(); }
+    return parsePrimary();
+  }
+  function parsePrimary() {
+    var tok = peek();
+    if (!tok) throw new Error("Unexpected end");
+    if (tok.t === "num") { next(); return tok.v; }
+    if (tok.t === "(") {
+      next();
+      var val = parseExpr();
+      if (!peek() || peek().t !== ")") throw new Error("Missing )");
+      next();
+      return val;
+    }
+    if (tok.t === "id") {
+      next();
+      if (peek() && peek().t === "(") {
+        next();
+        var args = [];
+        if (peek() && peek().t !== ")") {
+          while (true) {
+            if (peek() && peek().t === "id" && tokens[pos + 1] && tokens[pos + 1].t === ":" && tokens[pos + 2] && tokens[pos + 2].t === "id") {
+              var startRef = next().v; next(); var endRef = next().v;
+              args = args.concat(expandRange(startRef, endRef));
+            } else {
+              args.push(parseExpr());
+            }
+            if (peek() && peek().t === ",") { next(); continue; }
+            break;
+          }
+        }
+        if (!peek() || peek().t !== ")") throw new Error("Missing )");
+        next();
+        var fn = tok.v;
+        if (fn === "SUM") return args.reduce(function (a, b) { return a + b; }, 0);
+        if (fn === "AVERAGE" || fn === "AVG") return args.length ? args.reduce(function (a, b) { return a + b; }, 0) / args.length : 0;
+        if (fn === "MIN") return args.length ? Math.min.apply(null, args) : 0;
+        if (fn === "MAX") return args.length ? Math.max.apply(null, args) : 0;
+        if (fn === "COUNT") return args.length;
+        if (fn === "ABS") return Math.abs(args[0] || 0);
+        if (fn === "ROUND") {
+          var d = Math.pow(10, args[1] || 0);
+          return Math.round((args[0] || 0) * d) / d;
+        }
+        throw new Error("Unsupported function: " + fn);
+      }
+      return cellVal(tok.v);
+    }
+    throw new Error("Unexpected token");
+  }
+  var result = parseExpr();
+  if (pos !== tokens.length) throw new Error("Trailing tokens");
+  return result;
+};
 
 function updateStatsAndChart() {
   if (!sheet) return;
