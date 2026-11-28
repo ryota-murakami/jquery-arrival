@@ -387,6 +387,7 @@ function renderAll(ast, syncUrl) {
     var $c = $('<span class="x-chip"></span>').text(label + " ");
     $('<button type="button" aria-label="解除">×</button>').on("click", function () {
       var next = { condition: ast.condition, rules: ast.rules.filter(function (_x, i) { return i !== idx; }) };
+      isComplexAst = !isSimpleBasicAst(next);
       if (!isComplexAst) writeBasicFormFromAst(next);
       renderAll(next, true);
       atlasLog("chip removed: " + label);
