@@ -1,0 +1,278 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { t, localePath, type Locale } from "../i18n/ui";
+import { RECIPES } from "../data/recipes";
+import { CATEGORIES } from "../data/categories";
+import { LEARNING_PATHS } from "../data/learning-paths";
+import { LIBRARIES } from "../data/libraries";
+import { UI_PARTS } from "../data/ui-parts";
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const ui = t(lang);
+const deepDiveCount = LIBRARIES.filter((l) => l.hasDetailGuide).length;
+---
+<BaseLayout title={ui.nav.home} description={ui.siteTagline} lang={lang} isSoraLanding={true}>
+  <main class="sora-page">
+    <!-- Sora-inspired Full-Bleed Dark Editorial Hero -->
+    <section class="sora-hero">
+      <canvas id="sora-canvas" class="sora-hero-canvas" aria-hidden="true"></canvas>
+      <div class="sora-hero-scrim" aria-hidden="true"></div>
+
+      <div class="sora-hero-content">
+        <span class="sora-eyebrow">{ui.hero.eyebrow}</span>
+        <h1 class="sora-headline">{ui.hero.headline}</h1>
+        <p class="sora-sub">{ui.hero.subheadline}</p>
+
+        <div class="sora-actions">
+          <a href={localePath(lang, "/libraries/")} class="sora-btn-primary">
+            {ui.hero.ctaPrimary} ({LIBRARIES.length}+)
+          </a>
+          <a href={localePath(lang, "/recipes/advanced-search/")} class="sora-btn-secondary">
+            {ui.hero.ctaSecondary}
+          </a>
+        </div>
+
+        <div class="sora-search-wrap">
+          <input
+            type="search"
+            id="hero-search-input"
+            class="sora-search-input"
+            placeholder={ui.hero.searchPlaceholder}
+            aria-label={ui.hero.searchPlaceholder}
+            autocomplete="off"
+          />
+          <div id="hero-search-results" class="sora-search-results" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-Way Entry -->
+    <section class="sora-section">
+      <div class="sora-section-head">
+        <div>
+          <h2>{ui.home.entryHeading}</h2>
+          <p>{ui.home.entrySub}</p>
+        </div>
+      </div>
+      <div class="sora-grid-3">
+        <a href={localePath(lang, "/recipes/")} class="sora-card">
+          <span style="font-size:0.75rem;color:#38bdf8;font-weight:700;">01 / RECIPES</span>
+          <h3>{ui.home.entryBuildTitle}</h3>
+          <p>{ui.home.entryBuildDesc}</p>
+        </a>
+        <a href={localePath(lang, "/ui-parts/")} class="sora-card">
+          <span style="font-size:0.75rem;color:#34d399;font-weight:700;">02 / UI PARTS ({UI_PARTS.length})</span>
+          <h3>{ui.home.entryUiTitle}</h3>
+          <p>{ui.home.entryUiDesc}</p>
+        </a>
+        <a href={localePath(lang, "/libraries/")} class="sora-card">
+          <span style="font-size:0.75rem;color:#a78bfa;font-weight:700;">03 / LIBRARIES ({LIBRARIES.length} · {deepDiveCount} Deep Dives)</span>
+          <h3>{ui.home.entryLibTitle}</h3>
+          <p>{ui.home.entryLibDesc}</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- Flagship Interactive Recipes -->
+    <section class="sora-section">
+      <div class="sora-section-head">
+        <div>
+          <h2>{ui.home.featuredRecipes}</h2>
+          <p>{ui.home.featuredRecipesSub}</p>
+        </div>
+        <a href={localePath(lang, "/recipes/")} class="sora-btn-secondary" style="padding:8px 16px;font-size:0.84rem;">
+          {ui.home.viewAll} →
+        </a>
+      </div>
+
+      <div class="sora-grid-2">
+        {RECIPES.map((r) => (
+          <a href={localePath(lang, `/recipes/${r.slug}/`)} class="sora-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-size:0.74rem;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.18);color:#7dd3fc;font-weight:600;">
+                {r.badge}
+              </span>
+              <span style="font-size:0.78rem;color:rgba(255,255,255,0.6);">
+                {r.librariesUsed.map((l) => l.name).slice(0, 3).join(" + ")}
+              </span>
+            </div>
+            <h3>{r.title}</h3>
+            <p>{r.summary}</p>
+            <span style="margin-top:auto;padding-top:8px;font-size:0.84rem;color:#fff;font-weight:600;">
+              {ui.home.openDemo} →
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- 26-Category Ecosystem Map -->
+    <section class="sora-section">
+      <div class="sora-section-head">
+        <div>
+          <h2>{ui.home.mapHeading}</h2>
+          <p>{ui.home.mapSub}</p>
+        </div>
+        <a href={localePath(lang, "/libraries/")} class="sora-btn-secondary" style="padding:8px 16px;font-size:0.84rem;">
+          {ui.home.viewAll} →
+        </a>
+      </div>
+      <div class="sora-grid-4">
+        {CATEGORIES.map((c) => (
+          <a href={localePath(lang, `/libraries/?category=${c.slug}`)} class="sora-card" style="padding:14px;">
+            <strong style="font-size:0.92rem;">{lang === "en" ? c.englishName : c.name}</strong>
+            <p style="font-size:0.78rem;">{c.typicalChoices.slice(0, 3).join(", ")}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Learning Paths -->
+    <section class="sora-section">
+      <div class="sora-section-head">
+        <div>
+          <h2>{ui.home.pathsHeading}</h2>
+        </div>
+        <a href={localePath(lang, "/learning-paths/")} class="sora-btn-secondary" style="padding:8px 16px;font-size:0.84rem;">
+          {ui.home.viewAll} →
+        </a>
+      </div>
+      <div class="sora-grid-2">
+        {LEARNING_PATHS.map((p) => (
+          <a href={localePath(lang, "/learning-paths/")} class="sora-card">
+            <h3>{p.title}</h3>
+            <p>{p.goal}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <script is:inline>
+    (function () {
+      // Sora-inspired atmospheric origami/particle canvas (respects prefers-reduced-motion)
+      var canvas = document.getElementById("sora-canvas");
+      if (canvas && canvas.getContext) {
+        var ctx = canvas.getContext("2d");
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var colors = [
+          "rgba(167, 243, 208, 0.72)",
+          "rgba(253, 224, 71, 0.62)",
+          "rgba(251, 146, 60, 0.65)",
+          "rgba(244, 114, 182, 0.62)",
+          "rgba(147, 197, 253, 0.68)",
+          "rgba(255, 255, 255, 0.78)"
+        ];
+        var planes = [];
+        function resize() {
+          canvas.width = canvas.offsetWidth * (window.devicePixelRatio || 1);
+          canvas.height = canvas.offsetHeight * (window.devicePixelRatio || 1);
+        }
+        resize();
+        window.addEventListener("resize", resize);
+        for (var i = 0; i < 64; i++) {
+          planes.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            size: 10 + Math.random() * 24,
+            vx: 0.35 + Math.random() * 0.9,
+            vy: -0.25 + Math.random() * 0.5,
+            rot: -0.3 + Math.random() * 0.6,
+            color: colors[i % colors.length],
+          });
+        }
+        function drawFrame() {
+          var w = canvas.width, h = canvas.height;
+          var bg = ctx.createRadialGradient(w * 0.5, h * 0.55, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.7);
+          bg.addColorStop(0, "#10281d");
+          bg.addColorStop(0.55, "#07130e");
+          bg.addColorStop(1, "#000000");
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, w, h);
+
+          for (var j = 0; j < planes.length; j++) {
+            var p = planes[j];
+            if (!reduced) {
+              p.x += p.vx;
+              p.y += p.vy;
+              if (p.x > w + 40) p.x = -40;
+              if (p.y < -40) p.y = h + 40;
+              if (p.y > h + 40) p.y = -40;
+            }
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.moveTo(p.size, 0);
+            ctx.lineTo(-p.size * 0.7, -p.size * 0.48);
+            ctx.lineTo(-p.size * 0.35, 0);
+            ctx.lineTo(-p.size * 0.7, p.size * 0.48);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+          if (!reduced) requestAnimationFrame(drawFrame);
+        }
+        drawFrame();
+      }
+
+      // Hero live search
+      var hInput = document.getElementById("hero-search-input");
+      var hRes = document.getElementById("hero-search-results");
+      if (hInput && hRes) {
+        hInput.addEventListener("input", function () {
+          var idx = window.__ATLAS_SEARCH_INDEX__ || [];
+          var q = hInput.value.trim().toLowerCase();
+          if (!q) {
+            hRes.hidden = true;
+            hRes.textContent = "";
+            return;
+          }
+          var tokens = q.split(/\s+/);
+          var hits = idx.filter(function (it) {
+            return tokens.every(function (tk) { return it.keywords.indexOf(tk) !== -1; });
+          }).slice(0, 8);
+          hRes.textContent = "";
+          if (hits.length === 0) {
+            var p = document.createElement("div");
+            p.style.padding = "12px 16px";
+            p.style.color = "rgba(255,255,255,0.6)";
+            p.textContent = "No matches found.";
+            hRes.appendChild(p);
+          } else {
+            hits.forEach(function (it) {
+              var a = document.createElement("a");
+              a.className = "sora-search-item";
+              a.href = it.href;
+              var d = document.createElement("div");
+              var st = document.createElement("strong");
+              st.textContent = it.title;
+              var sm = document.createElement("small");
+              sm.textContent = it.subtitle;
+              d.appendChild(st);
+              d.appendChild(sm);
+              var b = document.createElement("span");
+              b.style.fontSize = "0.75rem";
+              b.style.color = "#7dd3fc";
+              b.textContent = it.kind;
+              a.appendChild(d);
+              a.appendChild(b);
+              hRes.appendChild(a);
+            });
+          }
+          hRes.hidden = false;
+        });
+        document.addEventListener("click", function (ev) {
+          if (!hInput.contains(ev.target) && !hRes.contains(ev.target)) {
+            hRes.hidden = true;
+          }
+        });
+      }
+    })();
+  </script>
+</BaseLayout>

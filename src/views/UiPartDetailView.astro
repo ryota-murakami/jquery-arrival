@@ -1,0 +1,100 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import DemoPlayground from "../components/DemoPlayground.astro";
+import { UI_PARTS, type UiPart } from "../data/ui-parts";
+import { LIBRARIES } from "../data/libraries";
+import { RECIPES } from "../data/recipes";
+import { t, localePath, type Locale } from "../i18n/ui";
+
+interface Props {
+  part: UiPart;
+  lang: Locale;
+}
+
+const { part, lang } = Astro.props;
+const ui = t(lang);
+const isJa = lang === "ja";
+
+const reps = LIBRARIES.filter((l) => part.representativeLibraries.includes(l.id));
+const usedIn = RECIPES.filter((r) => part.relatedRecipeIds.includes(r.id));
+const idx = UI_PARTS.findIndex((p) => p.slug === part.slug);
+const prevPart = idx > 0 ? UI_PARTS[idx - 1] : undefined;
+const nextPart = idx >= 0 && idx < UI_PARTS.length - 1 ? UI_PARTS[idx + 1] : undefined;
+
+const headings = [
+  { id: "when-to-use", text: isJa ? "使いどころ" : "When to Use" },
+  { id: "native-vs-plugin", text: isJa ? "標準HTML/CSSで十分な条件 vs プラグインが必要な条件" : "Native HTML/CSS vs. Plugin" },
+  ...(part.demoId ? [{ id: "demo", text: isJa ? "動作デモ" : "Live Demo" }] : []),
+  { id: "libraries", text: isJa ? "代表的なライブラリ候補" : "Representative Libraries" },
+];
+---
+<DocsLayout
+  title={isJa ? part.name : `${part.englishName} — ${part.name}`}
+  lang={lang}
+  headings={headings}
+  breadcrumbs={[{ label: ui.nav.uiParts, href: localePath(lang, "/ui-parts/") }]}
+  prev={prevPart ? { label: isJa ? prevPart.name : prevPart.englishName, href: localePath(lang, `/ui-parts/${prevPart.slug}/`) } : undefined}
+  next={nextPart ? { label: isJa ? nextPart.name : nextPart.englishName, href: localePath(lang, `/ui-parts/${nextPart.slug}/`) } : undefined}
+>
+  <h1>{isJa ? part.name : `${part.englishName} (${part.name})`}</h1>
+  <div class="badge-row">
+    {part.aliases.map((a) => <span class="badge">{a}</span>)}
+  </div>
+  <p>{part.summary}</p>
+
+  <h2 id="when-to-use">{headings[0].text}</h2>
+  <p>{part.whenToUse}</p>
+  <div class="callout">
+    <strong>{isJa ? "似た部品との違い" : "Distinction from similar parts"}:</strong> {part.similarPartsDiff}
+  </div>
+
+  <h2 id="native-vs-plugin">{headings[1].text}</h2>
+  <div class="table-scroll">
+    <table class="docs-table">
+      <thead>
+        <tr>
+          <th>{isJa ? "標準HTML / CSS / 少量JSで十分な条件" : "When Standard HTML / CSS Suffices"}</th>
+          <th>{isJa ? "プラグイン・ライブラリ導入を検討する条件" : "When a Plugin / Library Is Needed"}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>{part.nativeSufficientWhen}</td>
+          <td>{part.pluginNeededWhen}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  {part.demoId && (
+    <>
+      <h2 id="demo">{isJa ? "動作デモ" : "Live Demo"}</h2>
+      <DemoPlayground id={part.demoId} lang={lang} />
+    </>
+  )}
+
+  <h2 id="libraries">{isJa ? "代表的なライブラリ候補" : "Representative Libraries"}</h2>
+  <div class="card-grid">
+    {reps.map((lib) => (
+      <a href={localePath(lang, `/libraries/${lib.slug}/`)} class="doc-card">
+        <div class="badge-row" style="margin:0;">
+          <span class="badge accent">{ui.badges[lib.jqueryRelation]}</span>
+          <span class="badge">{lib.version}</span>
+        </div>
+        <h3>{lib.name}</h3>
+        <p>{lib.shortDesc}</p>
+      </a>
+    ))}
+  </div>
+
+  {usedIn.length > 0 && (
+    <>
+      <h3>{ui.docs.relatedRecipes}</h3>
+      <ul>
+        {usedIn.map((r) => (
+          <li><a href={localePath(lang, `/recipes/${r.slug}/`)}>{r.title}</a> — {r.subtitle}</li>
+        ))}
+      </ul>
+    </>
+  )}
+</DocsLayout>

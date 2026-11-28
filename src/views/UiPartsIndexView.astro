@@ -1,0 +1,37 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import { UI_PARTS } from "../data/ui-parts";
+import { t, localePath, type Locale } from "../i18n/ui";
+
+interface Props { lang: Locale; }
+const { lang } = Astro.props;
+const ui = t(lang);
+const isJa = lang === "ja";
+---
+<DocsLayout
+  title={ui.nav.uiParts}
+  lang={lang}
+  breadcrumbs={[]}
+  prev={{ label: ui.nav.gettingStarted, href: localePath(lang, "/getting-started/") }}
+  next={{ label: ui.nav.libraries, href: localePath(lang, "/libraries/") }}
+>
+  <h1>{ui.nav.uiParts}</h1>
+  <p>
+    {isJa
+      ? "機能・見た目・使いどころからUIパーツを探せます。すべての項目で「標準HTML/CSS/JSで十分な条件」と「プラグインが必要になる条件」を明示しています。"
+      : "Explore UI components by purpose and interaction pattern. Every entry contrasts when standard HTML/CSS/JS is enough vs. when a library is justified."}
+  </p>
+
+  <div class="card-grid">
+    {UI_PARTS.map((p) => (
+      <a href={localePath(lang, `/ui-parts/${p.slug}/`)} class="doc-card">
+        <div class="badge-row" style="margin:0;">
+          <span class="badge accent">{p.englishName}</span>
+          {p.demoId && <span class="badge success">{ui.badges.liveDemo}</span>}
+        </div>
+        <h3>{isJa ? p.name : `${p.englishName} (${p.name})`}</h3>
+        <p>{p.summary}</p>
+      </a>
+    ))}
+  </div>
+</DocsLayout>

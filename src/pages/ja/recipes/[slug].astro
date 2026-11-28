@@ -1,0 +1,10 @@
+---
+import RecipeDetailView from "../../../views/RecipeDetailView.astro";
+import { RECIPES } from "../../../data/recipes";
+
+export function getStaticPaths() {
+  return RECIPES.map((recipe) => ({ params: { slug: recipe.slug }, props: { recipe } }));
+}
+const { recipe } = Astro.props;
+---
+<RecipeDetailView recipe={recipe} lang="ja" />

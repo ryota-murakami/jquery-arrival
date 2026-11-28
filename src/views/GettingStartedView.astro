@@ -1,0 +1,104 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import DemoPlayground from "../components/DemoPlayground.astro";
+import { t, localePath, type Locale } from "../i18n/ui";
+
+interface Props { lang: Locale; }
+const { lang } = Astro.props;
+const ui = t(lang);
+const isJa = lang === "ja";
+
+const headings = [
+  { id: "selectors-dom", text: isJa ? "セレクターと安全なDOM操作" : "Selectors & Safe DOM Updates" },
+  { id: "events", text: isJa ? "イベント委譲と名前空間付きイベント" : "Event Delegation & Namespaced Events" },
+  { id: "ajax-race", text: isJa ? "非同期検索の競合対策（Ajax / Abort）" : "Async Search & Race Condition Prevention" },
+  { id: "plugin-lifecycle", text: isJa ? "プラグインの初期化・更新・破棄と二重初期化防止" : "Plugin Lifecycle & Avoiding Double Init" },
+  { id: "noconflict-state", text: isJa ? "noConflict と データ／DOM の役割分担" : "noConflict & Data vs DOM Separation" },
+  { id: "live-demo", text: isJa ? "動作デモ：jQuery Effects + mark.js" : "Live Demo: jQuery Effects + mark.js" },
+];
+---
+<DocsLayout
+  title={ui.nav.gettingStarted}
+  lang={lang}
+  headings={headings}
+  breadcrumbs={[]}
+  prev={{ label: ui.nav.home, href: localePath(lang, "/") }}
+  next={{ label: ui.nav.uiParts, href: localePath(lang, "/ui-parts/") }}
+>
+  <h1>{ui.nav.gettingStarted}</h1>
+  <p>
+    {isJa
+      ? "jQueryを実務で安全に書く・既存アプリを保守するために欠かせない基礎（セレクター、イベント委譲、Ajax競合、プラグインのライフサイクル、データとDOMの分離）を整理します。"
+      : "Core engineering fundamentals for writing and maintaining real-world jQuery applications: selectors, event delegation, async race prevention, plugin lifecycle management, and data/DOM separation."}
+  </p>
+
+  <h2 id="selectors-dom">{headings[0].text}</h2>
+  <p>
+    {isJa
+      ? "自由入力テキストをDOMへ描画するときは、XSSを防ぐため必ず .text() を使います。.html() は信頼されたテンプレートのみに限定してください。"
+      : "Always use .text() instead of .html() when rendering user-supplied strings to prevent DOM XSS. Reserve .html() strictly for trusted templates."}
+  </p>
+  <pre><code>{`// Safe text insertion (auto-escaped)
+$("#result-title").text(userInput);
+
+// Form values
+const keyword = String($("#search-input").val() || "").trim();
+const isChecked = $("#only-links").is(":checked");`}</code></pre>
+
+  <h2 id="events">{headings[1].text}</h2>
+  <p>
+    {isJa
+      ? "DataTablesのページ切替後やAjaxで追加した行にもクリックを効かせるには、安定した親要素で受ける「イベント委譲」を使います。さらに名前空間（click.orderTable）を付けておくと、他のハンドラを壊さず .off('.orderTable') で安全に解除できます。"
+      : "Use event delegation on a stable parent container so dynamically added rows (e.g. DataTables page 2 or Ajax updates) keep working. Add namespaces like click.orderTable so cleanup via .off('.orderTable') never strips unrelated handlers."}
+  </p>
+  <pre><code>{`// Delegated + namespaced event
+$("#orders-table tbody")
+  .off(".orderRow")
+  .on("click.orderRow", ".btn-edit", function () {
+    const id = $(this).data("id");
+    openEditor(id);
+  });`}</code></pre>
+
+  <h2 id="ajax-race">{headings[2].text}</h2>
+  <p>
+    {isJa
+      ? "インクリメンタル検索では、前の遅いリクエストが新しい結果を上書きする競合（race condition）が起きます。直前の jqXHR を abort() するか、単調増加するリクエストIDで古い応答を無視します。"
+      : "In typeahead search, an older slow response can overwrite a newer query. Always abort() the previous jqXHR or ignore stale responses using a monotonic request ID."}
+  </p>
+  <pre><code>{`let currentReq = null;
+let reqSeq = 0;
+
+function fetchSuggestions(q) {
+  if (currentReq) currentReq.abort();
+  const seq = ++reqSeq;
+  currentReq = $.ajax({ url: "/api/search", data: { q } })
+    .done((res) => {
+      if (seq !== reqSeq) return; // ignore stale response
+      renderList(res);
+    })
+    .fail((_xhr, status) => {
+      if (status !== "abort") showError("検索に失敗しました");
+    });
+}`}</code></pre>
+
+  <h2 id="plugin-lifecycle">{headings[3].text}</h2>
+  <p>
+    {isJa
+      ? "同じ要素へプラグインを2回初期化すると、イベント重複やDOM増殖（二重初期化）が起きます。再初期化の前には必ず既存の初期化状態を確認して destroy() / unslick を呼びます。"
+      : "Initializing a plugin twice on the same element causes duplicate listeners and duplicated wrapper DOM. Always check initialization state and call destroy() before re-initializing."}
+  </p>
+  <pre><code>{`const $sel = $("#category-select");
+if ($sel.hasClass("select2-hidden-accessible")) {
+  $sel.select2("destroy");
+}
+$sel.select2({ width: "100%", allowClear: true });`}</code></pre>
+
+  <h2 id="noconflict-state">{headings[4].text}</h2>
+  <ul>
+    <li><strong>jQuery.noConflict()</strong>: {isJa ? "$ 記号が他ライブラリと衝突する場合、$ を返却して jQuery(...) または IIFE引数 function($) 内で安全に扱います。" : "Releases the global $ alias when another library uses it, scoping $ inside an IIFE."}</li>
+    <li><strong>{isJa ? "データとDOMの役割分担" : "Data vs DOM separation"}</strong>: {isJa ? "検索条件・受注一覧・予約リストの真実のソースはJavaScriptの配列／オブジェクト（状態）に持ち、DOMはその投影として描画します。" : "Keep search criteria, orders, and bookings in plain JS state as the single source of truth; render DOM as a projection of that state."}</li>
+  </ul>
+
+  <h2 id="live-demo">{headings[5].text}</h2>
+  <DemoPlayground id="jquery-effects-mark" lang={lang} />
+</DocsLayout>

@@ -1,0 +1,41 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import { LEARNING_PATHS } from "../data/learning-paths";
+import { t, localePath, type Locale } from "../i18n/ui";
+
+interface Props { lang: Locale; }
+const { lang } = Astro.props;
+const ui = t(lang);
+const isJa = lang === "ja";
+const headings = LEARNING_PATHS.map((p) => ({ id: p.id, text: p.title }));
+---
+<DocsLayout
+  title={ui.nav.learningPaths}
+  lang={lang}
+  headings={headings}
+  breadcrumbs={[]}
+  prev={{ label: ui.nav.comparisons, href: localePath(lang, "/comparisons/") }}
+  next={{ label: ui.nav.glossary, href: localePath(lang, "/glossary/") }}
+>
+  <h1>{ui.nav.learningPaths}</h1>
+  <p>
+    {isJa
+      ? "目的に応じて最短でjQueryエコシステムとWeb UI実装を習得するための4つの学習ルートです。"
+      : "Four structured learning paths tailored to UI vocabulary, corporate/EC sites, admin & spreadsheet apps, and legacy jQuery maintenance."}
+  </p>
+
+  {LEARNING_PATHS.map((p) => (
+    <section>
+      <h2 id={p.id}>{p.title}</h2>
+      <p><strong>{isJa ? "対象" : "Audience"}:</strong> {p.audience}</p>
+      <p><strong>{isJa ? "到達目標" : "Goal"}:</strong> {p.goal}</p>
+      <ol>
+        {p.steps.map((s) => (
+          <li>
+            <a href={localePath(lang, s.href)}><strong>{s.title}</strong></a> — {s.reason}
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+</DocsLayout>

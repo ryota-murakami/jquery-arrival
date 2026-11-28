@@ -1,0 +1,155 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import DemoPlayground from "../components/DemoPlayground.astro";
+import { LIBRARIES, type LibraryEntry } from "../data/libraries";
+import { getCategoryById } from "../data/categories";
+import { RECIPES } from "../data/recipes";
+import { t, localePath, type Locale } from "../i18n/ui";
+
+interface Props {
+  lib: LibraryEntry;
+  lang: Locale;
+}
+
+const { lib, lang } = Astro.props;
+const ui = t(lang);
+const isJa = lang === "ja";
+const cat = getCategoryById(lib.category);
+const g = lib.detailGuide;
+const relatedRecipes = RECIPES.filter((r) => lib.relatedRecipeIds.includes(r.id));
+const compareLibs = LIBRARIES.filter((l) => lib.compareWith.includes(l.id));
+
+const headings = [
+  { id: "overview", text: isJa ? "1. 概要と利用場面" : "1. Overview & Use Cases" },
+  ...(lib.demoId ? [{ id: "demo", text: isJa ? "2. 動作デモ（単一ソース）" : "2. Interactive Live Demo" }] : []),
+  ...(g ? [
+    { id: "setup", text: isJa ? "3. 導入・読み込み順・主要オプション" : "3. Setup, Load Order & Options" },
+    { id: "practice", text: isJa ? "4. 実務例・組み合わせ・ライフサイクル" : "4. Practical Notes & Lifecycle" },
+    { id: "a11y", text: isJa ? "5. アクセシビリティ・比較・プラグイン不要案" : "5. A11y, Trade-offs & Native Alternative" },
+  ] : []),
+  { id: "metadata", text: isJa ? "対象バージョン・ライセンス・出典" : "Version, License & Sources" },
+];
+---
+<DocsLayout
+  title={lib.name}
+  description={lib.shortDesc}
+  lang={lang}
+  headings={headings}
+  breadcrumbs={[{ label: ui.nav.libraries, href: localePath(lang, "/libraries/") }]}
+>
+  <div class="badge-row">
+    <span class="badge accent">{ui.badges[lib.jqueryRelation]}</span>
+    <span class={`badge ${lib.licenseCategory === "oss-permissive" ? "success" : "warn"}`}>{lib.license}</span>
+    <span class="badge">{ui.badges[lib.editorialPosition]}</span>
+    <span class="badge">{lib.hasDetailGuide ? ui.badges.deepDive : ui.badges.overview}</span>
+  </div>
+
+  <h1>{lib.name}</h1>
+  <p>{g ? g.oneLiner : lib.shortDesc}</p>
+
+  <h2 id="overview">{isJa ? "1. 利用場面とカテゴリ" : "1. Use Cases & Category"}</h2>
+  <p><strong>{isJa ? "カテゴリ" : "Category"}:</strong> {cat ? (isJa ? cat.name : cat.englishName) : lib.category}</p>
+  <ul>
+    {(g ? g.realWorldScenes : lib.useCases).map((s) => <li>{s}</li>)}
+  </ul>
+
+  {lib.demoId && (
+    <>
+      <h2 id="demo">{isJa ? "2. 動作デモ（単一ソース）" : "2. Interactive Live Demo"}</h2>
+      <DemoPlayground id={lib.demoId} lang={lang} />
+    </>
+  )}
+
+  {g && (
+    <>
+      <h2 id="setup">{isJa ? "3. 導入・読み込み順・主要オプション・イベント" : "3. Setup, Load Order, Options & Events"}</h2>
+      <ol>
+        {g.installAndOrder.map((step) => <li>{step}</li>)}
+      </ol>
+      <div class="table-scroll">
+        <table class="docs-table">
+          <thead><tr><th>Option / API</th><th>{isJa ? "働き" : "Effect"}</th></tr></thead>
+          <tbody>
+            {g.keyOptions.map((o) => <tr><td><code>{o.name}</code></td><td>{o.effect}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        {g.keyEvents.map((ev) => <li><code>{ev.name}</code>: {ev.when}</li>)}
+      </ul>
+
+      <h2 id="practice">{isJa ? "4. 実務例・組み合わせ・ライフサイクルの注意点" : "4. Practical Notes, Combination & Lifecycle"}</h2>
+      <ul>
+        {g.practicalNotes.map((n) => <li>{n}</li>)}
+      </ul>
+      <div class="callout"><strong>{isJa ? "他ライブラリとの組み合わせ" : "Combination"}:</strong> {g.combinationExample}</div>
+      <ul>
+        {g.lifecycleAndPitfalls.map((p) => <li>{p}</li>)}
+      </ul>
+
+      <h2 id="a11y">{isJa ? "5. アクセシビリティ・向き不向き・プラグイン不要の選択肢" : "5. Accessibility, Trade-offs & Native Alternatives"}</h2>
+      <ul>
+        {g.accessibilityAndMobile.map((a) => <li>{a}</li>)}
+      </ul>
+      <div class="table-scroll">
+        <table class="docs-table">
+          <thead><tr><th>{isJa ? "向く用途" : "Good For"}</th><th>{isJa ? "向かない用途" : "Avoid When"}</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><ul>{g.suitableFor.map((x) => <li>{x}</li>)}</ul></td>
+              <td><ul>{g.notSuitableFor.map((x) => <li>{x}</li>)}</ul></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>{isJa ? "プラグイン不要の選択肢" : "No-plugin alternative"}:</strong> {g.noPluginAlternative}</p>
+
+      <div class="callout">
+        <strong>{isJa ? "試してみよう" : "Try It"}:</strong>
+        <ul style="margin:6px 0 0;">
+          {g.tryItTasks.map((tk) => <li>{tk}</li>)}
+        </ul>
+      </div>
+    </>
+  )}
+
+  <h2 id="metadata">{isJa ? "対象バージョン・依存関係・ライセンス・出典" : "Version, Dependencies, License & Evidence"}</h2>
+  <div class="table-scroll">
+    <table class="docs-table">
+      <tbody>
+        <tr><th>npm / Version</th><td><code>{lib.npmPackage}</code> · {lib.version} ({lib.edition})</td></tr>
+        <tr><th>{isJa ? "系譜・関係" : "Lineage"}</th><td>{lib.lineage}</td></tr>
+        <tr><th>{isJa ? "jQueryとの関係" : "jQuery Relation"}</th><td>{ui.badges[lib.jqueryRelation]}</td></tr>
+        <tr><th>{isJa ? "ライセンス／無料範囲" : "License & Free Scope"}</th><td>{lib.license} — {lib.freeScope}（有料拡張: {lib.paidExtensions}）</td></tr>
+        <tr><th>{isJa ? "保守状況（確認日）" : "Maintenance (Verified)"}</th><td>{lib.maintenanceFact}（確認日: {lib.verifiedDate}）</td></tr>
+        <tr><th>{isJa ? "デモ検証結果" : "Demo Verification"}</th><td>jQuery {lib.demoVerification.jqueryVersion} / {lib.demoVerification.browser} / {lib.demoVerification.status} ({lib.demoVerification.date})</td></tr>
+        <tr>
+          <th>{isJa ? "公式リンク" : "Official Links"}</th>
+          <td>
+            <a href={lib.officialUrl} target="_blank" rel="noopener noreferrer">Official</a> ·{" "}
+            <a href={lib.repoUrl} target="_blank" rel="noopener noreferrer">Repository</a> ·{" "}
+            <a href={lib.maintenanceEvidenceUrl} target="_blank" rel="noopener noreferrer">npm Evidence</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  {relatedRecipes.length > 0 && (
+    <>
+      <h3>{ui.docs.relatedRecipes}</h3>
+      <ul>
+        {relatedRecipes.map((r) => <li><a href={localePath(lang, `/recipes/${r.slug}/`)}>{r.title}</a></li>)}
+      </ul>
+    </>
+  )}
+
+  {compareLibs.length > 0 && (
+    <>
+      <h3>{ui.docs.compareCandidates}</h3>
+      <ul>
+        {compareLibs.map((c) => <li><a href={localePath(lang, `/libraries/${c.slug}/`)}>{c.name}</a> — {c.shortDesc}</li>)}
+      </ul>
+    </>
+  )}
+</DocsLayout>
