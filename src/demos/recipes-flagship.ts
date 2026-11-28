@@ -490,13 +490,31 @@ $("#btn-clear-all").on("click", function () {
   renderAll({ condition: "AND", rules: [] }, true);
 });
 
+function isSimpleBasicAst(ast) {
+  if (!ast || ast.condition !== "AND" || !Array.isArray(ast.rules)) return false;
+  var orTextGroups = 0;
+  for (var i = 0; i < ast.rules.length; i++) {
+    var r = ast.rules[i];
+    if (r && r.condition) {
+      if (r.condition === "OR" && Array.isArray(r.rules) && r.rules.every(function (c) { return !c.condition && c.field === "text" && c.operator === "contains"; })) {
+        orTextGroups++;
+        if (orTextGroups > 1) return false;
+      } else {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 // Restore from URL if present
 (function () {
   try {
     var q = new URLSearchParams(window.location.search).get("q");
     if (q) {
       var restored = JSON.parse(decodeURIComponent(q));
-      writeBasicFormFromAst(restored);
+      isComplexAst = !isSimpleBasicAst(restored);
+      if (!isComplexAst) writeBasicFormFromAst(restored);
       renderAll(restored, false);
       return;
     }
@@ -642,11 +660,17 @@ function updateStatsAndChart() {
 
 function mountSheet(data) {
   var container = document.getElementById("spreadsheet");
+  if (sheet && typeof jspreadsheet.destroy === "function") {
+    jspreadsheet.destroy(container);
+    sheet = null;
+  }
   container.innerHTML = "";
   var instances = jspreadsheet(container, {
     worksheets: [{
       data: data,
       minDimensions: [8, 5],
+      allowInsertColumn: false,
+      allowDeleteColumn: false,
       search: true,
       filters: true,
       columns: [
@@ -726,9 +750,19 @@ function importCsvText(text) {
   if (!res.data || res.data.length < 2) return;
   var imported = res.data.slice(1).map(function (r, i) {
     var rowNum = i + 1;
+    var qty = Number(r[3]) || 0;
+    var price = Number(r[4]) || 0;
+    var rawSub = r[5] == null ? "" : String(r[5]).trim();
+    var parsedSub = Number(rawSub);
+    var subtotalCell =
+      rawSub === "" || (Number.isFinite(parsedSub) && parsedSub === qty * price)
+        ? "=D" + rowNum + "*E" + rowNum
+        : Number.isFinite(parsedSub)
+          ? parsedSub
+          : sanitizeCsvCell(rawSub);
     return [
       sanitizeCsvCell(r[0]), sanitizeCsvCell(r[1] || "その他"), sanitizeCsvCell(r[2]),
-      Number(r[3]) || 0, Number(r[4]) || 0, "=D" + rowNum + "*E" + rowNum,
+      qty, price, subtotalCell,
       sanitizeCsvCell(r[6] || "2026-12-01"), sanitizeCsvCell(r[7] || "準備中")
     ];
   });
