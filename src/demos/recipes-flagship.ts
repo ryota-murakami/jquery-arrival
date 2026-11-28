@@ -496,12 +496,14 @@ function isSimpleBasicAst(ast) {
   for (var i = 0; i < ast.rules.length; i++) {
     var r = ast.rules[i];
     if (r && r.condition) {
-      if (r.condition === "OR" && Array.isArray(r.rules) && r.rules.every(function (c) { return !c.condition && c.field === "text" && c.operator === "contains"; })) {
+      if (r.condition === "OR" && Array.isArray(r.rules) && r.rules.every(function (c) { return !c.condition && c.field === "text" && c.operator === "contains" && !/[\\s\\u3000]/.test(String(c.value || "")); })) {
         orTextGroups++;
         if (orTextGroups > 1) return false;
       } else {
         return false;
       }
+    } else if (r && (r.field === "text" || r.field === "hashtag") && /[\\s\\u3000]/.test(String(r.value || ""))) {
+      return false;
     }
   }
   return true;
