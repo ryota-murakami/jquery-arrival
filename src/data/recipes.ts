@@ -73,7 +73,7 @@ export const RECIPES: RecipeSummary[] = [
     librariesUsed: [
       {
         name: "Jspreadsheet CE",
-        role: "スプレッドシート本体・セル型・範囲選択・コピペ・Undo/Redo・@jspreadsheet/formula数式計算",
+        role: "スプレッドシート本体・セル型・範囲選択・コピペ・Undo/Redo（数式評価は安全パーサを接続）",
         version: "5.0.4",
       },
       {
@@ -96,7 +96,7 @@ export const RECIPES: RecipeSummary[] = [
       "売上計画表（商品コード・カテゴリ・商品名・数量・単価・小計数式・発売予定日・ステータス）の2次元データ配列。JSON永続化は数式文字列を保持し、CSVは計算済みの値交換専用として分離。",
     eventFlow: [
       "ユーザーがセルを編集・コピペ・行追加/削除・Undo/Redoすると Jspreadsheet CE の onchange / oninsertrow / ondeleterow が発火",
-      "@jspreadsheet/formula がセル参照・四則演算・SUMを再計算（eval/new Function不使用）",
+      "独自の再帰下降パーサ（window.formula）がセル参照・四則演算・IF・SUM等を再計算（eval/new Function完全不使用）",
       "jQueryイベントハンドラが集計KPI（総数量・総売上・平均単価）と Chart.js 棒グラフを更新し、自動または手動で localStorage へJSON保存",
     ],
     pitfalls: [
