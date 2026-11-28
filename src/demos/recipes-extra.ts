@@ -121,7 +121,7 @@ $("#order-form").validate({
 });
 
 $("#btn-bulk-ship").on("click", function () {
-  var ids = $("#adm-table .row-chk:checked").map(function () { return $(this).val(); }).get();
+  var ids = table.$(".row-chk:checked").map(function () { return $(this).val(); }).get();
   if (!ids.length) { toastr.warning("行を選択してください"); return; }
   orders.forEach(function (o) { if (ids.indexOf(o.id) !== -1) o.status = "発送済"; });
   refresh();
@@ -194,29 +194,39 @@ function hasConflict(room, startIso, endIso, excludeId) {
   });
 }
 
+function handleMoveOrResize(info, actionLabel) {
+  var b = bookings.find(function (x) { return x.id === info.event.id; });
+  if (!b) return;
+  if (info.event.allDay || !info.event.endStr) {
+    info.revert();
+    $("#bk-err").text("終日枠への移動や終了時刻なしの変更はできません。").prop("hidden", false);
+    atlasLog("booking " + actionLabel + " all-day rejected");
+    return;
+  }
+  var s = info.event.startStr.slice(0, 19);
+  var e = info.event.endStr.slice(0, 19);
+  if (s >= e || hasConflict(b.room, s, e, b.id)) {
+    info.revert();
+    $("#bk-err").text("同じ会議室で時間帯が重複しているため変更できません。").prop("hidden", false);
+    atlasLog("booking " + actionLabel + " conflict reverted");
+    return;
+  }
+  b.start = s; b.end = e;
+  localStorage.setItem(KEY, JSON.stringify(bookings));
+  $("#bk-err").prop("hidden", true);
+  atlasLog("booking " + actionLabel + ": " + b.title);
+}
+
 var cal = new FullCalendar.Calendar(document.getElementById("bk-cal"), {
   initialView: "timeGridWeek",
   locale: "ja",
   height: 500,
   editable: true,
+  allDaySlot: false,
   headerToolbar: { left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,listWeek" },
   events: bookings,
-  eventDrop: function (info) {
-    var b = bookings.find(function (x) { return x.id === info.event.id; });
-    if (!b) return;
-    var s = info.event.startStr.slice(0, 19);
-    var e = info.event.endStr ? info.event.endStr.slice(0, 19) : s;
-    if (hasConflict(b.room, s, e, b.id)) {
-      info.revert();
-      $("#bk-err").text("同じ会議室で時間帯が重複しているため移動できません。").prop("hidden", false);
-      atlasLog("booking drop conflict reverted");
-      return;
-    }
-    b.start = s; b.end = e;
-    localStorage.setItem(KEY, JSON.stringify(bookings));
-    $("#bk-err").prop("hidden", true);
-    atlasLog("booking moved: " + b.title);
-  },
+  eventDrop: function (info) { handleMoveOrResize(info, "moved"); },
+  eventResize: function (info) { handleMoveOrResize(info, "resized"); },
   eventClick: function (info) {
     if (confirm(info.event.title + " を削除しますか？")) {
       bookings = bookings.filter(function (x) { return x.id !== info.event.id; });
@@ -372,12 +382,20 @@ $("#qty-inc").on("click", function () { var max = Number($("#qty-val").attr("max
 $("#btn-add-cart").on("click", function () {
   var $opt = $("#ec-sku option:selected");
   var price = Number($opt.data("price"));
-  var q = Number($("#qty-val").val()) || 1;
-  cartQty += q;
-  cartTotal += price * q;
+  var stock = Number($opt.data("stock"));
+  var rawQ = Number($("#qty-val").val());
+  if (stock <= 0) { toastr.warning("在庫切れのため追加できません"); return; }
+  if (!Number.isInteger(rawQ) || rawQ < 1 || rawQ > stock) {
+    var clamped = Math.min(stock, Math.max(1, Math.floor(Number.isFinite(rawQ) ? rawQ : 1)));
+    $("#qty-val").val(clamped);
+    toastr.warning("数量は 1〜" + stock + " の整数で指定してください");
+    return;
+  }
+  cartQty += rawQ;
+  cartTotal += price * rawQ;
   $("#cart-box").text("カート: " + cartQty + "点 / 小計 ¥" + cartTotal.toLocaleString());
-  toastr.success($opt.text() + " × " + q + " をカートへ追加しました");
-  atlasLog("cart add: qty=" + q + " subtotal=" + cartTotal);
+  toastr.success($opt.text() + " × " + rawQ + " をカートへ追加しました");
+  atlasLog("cart add: qty=" + rawQ + " subtotal=" + cartTotal);
 });`,
   },
   {
