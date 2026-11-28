@@ -566,6 +566,7 @@ function isSimpleBasicAst(ast) {
       vendorJs: [
         "/vendor/jquery/jquery.min.js",
         "/vendor/jsuites/jsuites.js",
+        "/vendor/jspreadsheet/formula.js",
         "/vendor/jspreadsheet/index.js",
         "/vendor/papaparse/papaparse.min.js",
         "/vendor/chartjs/chart.umd.min.js",

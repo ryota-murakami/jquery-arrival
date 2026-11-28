@@ -6,7 +6,7 @@ test.describe("jQuery Atlas bilingual site & real demos", () => {
   }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.locator("h1")).toContainText("jQuery");
+    await expect(page.locator("main h1, .sora-headline").first()).toContainText("jQuery");
 
     // Live hero search finds Select2
     await page.fill("#hero-search-input", "Select2");
@@ -59,10 +59,22 @@ test.describe("jQuery Atlas bilingual site & real demos", () => {
     const frame = page.frameLocator('iframe[src*="/demo-frame/recipe-spreadsheet"]');
     await expect(frame.locator("#kpi-rows")).toHaveText("5");
     await expect(frame.locator("#kpi-qty")).toHaveText("120");
+    await expect(frame.locator("#kpi-rev")).toHaveText("¥556,900");
+    await expect(frame.locator("#spreadsheet")).not.toContainText("#ERROR");
+    await expect(frame.locator("#spreadsheet")).toContainText("153600");
 
     await frame.locator("#sp-add-row").click();
     await expect(frame.locator("#kpi-rows")).toHaveText("6");
     await expect(frame.locator("#kpi-qty")).toHaveText("121");
+    await expect(frame.locator("#kpi-rev")).toHaveText("¥557,900");
+
+    // Export CSV and reimport: totals must stay preserved (no #ERROR -> 0 loss)
+    await frame.locator("#sp-export-csv").click();
+    await frame.locator("details summary").click();
+    await expect(frame.locator("#csv-preview")).toHaveValue(/153600/);
+    await frame.locator("#sp-import-text").click();
+    await expect(frame.locator("#kpi-rev")).toHaveText("¥557,900");
+    await expect(frame.locator("#spreadsheet")).not.toContainText("#ERROR");
 
     await frame.locator("#sp-save").click();
     await expect(frame.locator("#sp-msg")).toContainText("localStorage");
