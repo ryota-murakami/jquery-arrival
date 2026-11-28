@@ -494,16 +494,46 @@ $("#btn-clear-all").on("click", function () {
 function isSimpleBasicAst(ast) {
   if (!ast || ast.condition !== "AND" || !Array.isArray(ast.rules)) return false;
   var orTextGroups = 0;
+  var seen = {};
+  var singleOps = {
+    exactPhrase: "contains",
+    lang: "equals",
+    author: "equals",
+    mention: "equals",
+    dateFrom: "gte",
+    dateTo: "lte",
+    isReply: "equals",
+    hasLink: "equals",
+    minLikes: "gte"
+  };
+  var selectIds = { lang: "#f-lang", author: "#f-author", mention: "#f-mention" };
   for (var i = 0; i < ast.rules.length; i++) {
     var r = ast.rules[i];
-    if (r && r.condition) {
-      if (r.condition === "OR" && Array.isArray(r.rules) && r.rules.every(function (c) { return !c.condition && c.field === "text" && c.operator === "contains" && !/[\\s\\u3000]/.test(String(c.value || "")); })) {
+    if (!r) return false;
+    if (r.condition) {
+      if (r.condition === "OR" && Array.isArray(r.rules) && r.rules.length >= 2 && r.rules.every(function (c) {
+        var v = c && c.value != null ? String(c.value) : "";
+        return c && !c.condition && c.field === "text" && c.operator === "contains" && v.length > 0 && !/[\\s\\u3000]/.test(v);
+      })) {
         orTextGroups++;
         if (orTextGroups > 1) return false;
       } else {
         return false;
       }
-    } else if (r && (r.field === "text" || r.field === "hashtag") && /[\\s\\u3000]/.test(String(r.value || ""))) {
+    } else if (r.field === "text") {
+      var tv = r.value != null ? String(r.value) : "";
+      if ((r.operator !== "contains" && r.operator !== "not_contains") || !tv || /[\\s\\u3000]/.test(tv)) return false;
+    } else if (r.field === "hashtag") {
+      var hv = r.value != null ? String(r.value) : "";
+      if (r.operator !== "equals" || !hv || /^#/.test(hv) || /[\\s\\u3000]/.test(hv)) return false;
+    } else if (singleOps[r.field]) {
+      if (r.operator !== singleOps[r.field] || seen[r.field]) return false;
+      seen[r.field] = true;
+      if (selectIds[r.field]) {
+        var matchedOpt = $(selectIds[r.field] + " option").filter(function () { return this.value === String(r.value); }).length > 0;
+        if (!matchedOpt) return false;
+      }
+    } else {
       return false;
     }
   }
