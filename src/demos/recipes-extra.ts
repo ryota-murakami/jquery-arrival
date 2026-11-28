@@ -121,7 +121,7 @@ $("#order-form").validate({
 });
 
 $("#btn-bulk-ship").on("click", function () {
-  var ids = table.$(".row-chk:checked").map(function () { return $(this).val(); }).get();
+  var ids = table.$(".row-chk:checked", { search: "applied" }).map(function () { return $(this).val(); }).get();
   if (!ids.length) { toastr.warning("行を選択してください"); return; }
   orders.forEach(function (o) { if (ids.indexOf(o.id) !== -1) o.status = "発送済"; });
   refresh();
