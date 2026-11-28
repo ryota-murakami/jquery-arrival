@@ -68,11 +68,15 @@ test.describe("jQuery Atlas bilingual site & real demos", () => {
     await expect(frame.locator("#kpi-qty")).toHaveText("121");
     await expect(frame.locator("#kpi-rev")).toHaveText("¥557,900");
 
-    // Export CSV and reimport: totals must stay preserved (no #ERROR -> 0 loss)
+    // Export CSV, delete a row so live sheet changes, then reimport: totals & row count must be restored
     await frame.locator("#sp-export-csv").click();
     await frame.locator("details summary").click();
     await expect(frame.locator("#csv-preview")).toHaveValue(/153600/);
+    await frame.locator("#sp-del-row").click();
+    await expect(frame.locator("#kpi-rows")).toHaveText("5");
+    await expect(frame.locator("#kpi-rev")).toHaveText("¥556,900");
     await frame.locator("#sp-import-text").click();
+    await expect(frame.locator("#kpi-rows")).toHaveText("6");
     await expect(frame.locator("#kpi-rev")).toHaveText("¥557,900");
     await expect(frame.locator("#spreadsheet")).not.toContainText("#ERROR");
 
