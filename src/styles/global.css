@@ -236,13 +236,17 @@ a:hover {
   display: none;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1180px) {
   .header-nav {
-    display: none;
+    gap: 10px;
+    font-size: 0.8rem;
   }
 }
 
 @media (max-width: 960px) {
+  .header-nav {
+    display: none;
+  }
   .mobile-menu-btn {
     display: inline-flex;
   }
