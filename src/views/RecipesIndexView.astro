@@ -1,12 +1,14 @@
 ---
 import DocsLayout from "../layouts/DocsLayout.astro";
 import { RECIPES } from "../data/recipes";
+import { localizeRecipe } from "../i18n/content-en";
 import { t, localePath, type Locale } from "../i18n/ui";
 
 interface Props { lang: Locale; }
 const { lang } = Astro.props;
 const ui = t(lang);
 const isJa = lang === "ja";
+const recipes = RECIPES.map((r) => localizeRecipe(r, lang));
 ---
 <DocsLayout
   title={ui.nav.recipes}
@@ -24,10 +26,10 @@ const isJa = lang === "ja";
   </p>
 
   <div class="card-grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));">
-    {RECIPES.map((r) => (
+    {recipes.map((r) => (
       <a href={localePath(lang, `/recipes/${r.slug}/`)} class="doc-card">
         <div class="badge-row" style="margin:0;">
-          <span class="badge accent">{r.badge}</span>
+          <span class="badge accent">{r.badgeLabel}</span>
           <span class="badge">{ui.badges[r.difficulty]}</span>
           <span class="badge success">{ui.badges.liveDemo}</span>
         </div>

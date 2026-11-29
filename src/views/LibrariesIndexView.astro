@@ -2,6 +2,7 @@
 import DocsLayout from "../layouts/DocsLayout.astro";
 import { LIBRARIES } from "../data/libraries";
 import { CATEGORIES } from "../data/categories";
+import { localizeLibrary } from "../i18n/libraries-core-en";
 import { t, localePath, type Locale } from "../i18n/ui";
 
 interface Props { lang: Locale; }
@@ -66,9 +67,10 @@ const demoCount = LIBRARIES.filter((l) => Boolean(l.demoId)).length;
   </section>
 
   <div id="lib-grid" class="card-grid">
-    {LIBRARIES.map((lib) => {
+    {LIBRARIES.map((rawLib) => {
+      const lib = localizeLibrary(rawLib, lang);
       const cat = CATEGORIES.find((c) => c.id === lib.category);
-      const searchText = `${lib.name} ${lib.aliases.join(" ")} ${lib.shortDesc} ${lib.useCases.join(" ")} ${lib.npmPackage} ${cat?.name ?? ""} ${cat?.englishName ?? ""}`.toLowerCase();
+      const searchText = `${lib.name} ${rawLib.aliases.join(" ")} ${rawLib.shortDesc} ${lib.shortDesc} ${rawLib.useCases.join(" ")} ${lib.useCases.join(" ")} ${lib.npmPackage} ${cat?.name ?? ""} ${cat?.englishName ?? ""}`.toLowerCase();
       return (
         <a
           href={localePath(lang, `/libraries/${lib.slug}/`)}

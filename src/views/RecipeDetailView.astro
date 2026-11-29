@@ -2,6 +2,7 @@
 import DocsLayout from "../layouts/DocsLayout.astro";
 import DemoPlayground from "../components/DemoPlayground.astro";
 import { RECIPES, type RecipeSummary } from "../data/recipes";
+import { localizeRecipe } from "../i18n/content-en";
 import { t, localePath, type Locale } from "../i18n/ui";
 
 interface Props {
@@ -9,12 +10,13 @@ interface Props {
   lang: Locale;
 }
 
-const { recipe, lang } = Astro.props;
+const { recipe: rawRecipe, lang } = Astro.props;
+const recipe = localizeRecipe(rawRecipe, lang);
 const ui = t(lang);
 const isJa = lang === "ja";
 const idx = RECIPES.findIndex((r) => r.slug === recipe.slug);
-const prev = idx > 0 ? RECIPES[idx - 1] : undefined;
-const next = idx >= 0 && idx < RECIPES.length - 1 ? RECIPES[idx + 1] : undefined;
+const prev = idx > 0 ? localizeRecipe(RECIPES[idx - 1], lang) : undefined;
+const next = idx >= 0 && idx < RECIPES.length - 1 ? localizeRecipe(RECIPES[idx + 1], lang) : undefined;
 ---
 <DocsLayout
   title={recipe.title}
@@ -26,7 +28,7 @@ const next = idx >= 0 && idx < RECIPES.length - 1 ? RECIPES[idx + 1] : undefined
   next={next ? { label: next.title, href: localePath(lang, `/recipes/${next.slug}/`) } : undefined}
 >
   <div class="badge-row">
-    <span class="badge accent">{recipe.badge}</span>
+    <span class="badge accent">{recipe.badgeLabel}</span>
     <span class="badge">{ui.badges[recipe.difficulty]}</span>
     <span class="badge success">{ui.badges.liveDemo}</span>
   </div>
@@ -43,7 +45,7 @@ const next = idx >= 0 && idx < RECIPES.length - 1 ? RECIPES[idx + 1] : undefined
   <h2>{isJa ? "ライブラリの役割分担" : "Library Responsibilities"}</h2>
   <div class="table-scroll">
     <table class="docs-table">
-      <thead><tr><th>Library</th><th>Version</th><th>{isJa ? "担当する責務" : "Responsibility"}</th></tr></thead>
+      <thead><tr><th>{isJa ? "ライブラリ" : "Library"}</th><th>{isJa ? "バージョン" : "Version"}</th><th>{isJa ? "担当する責務" : "Responsibility"}</th></tr></thead>
       <tbody>
         {recipe.librariesUsed.map((l) => (
           <tr><td><strong>{l.name}</strong></td><td><code>{l.version}</code></td><td>{l.role}</td></tr>

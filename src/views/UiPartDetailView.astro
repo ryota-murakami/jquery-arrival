@@ -4,6 +4,8 @@ import DemoPlayground from "../components/DemoPlayground.astro";
 import { UI_PARTS, type UiPart } from "../data/ui-parts";
 import { LIBRARIES } from "../data/libraries";
 import { RECIPES } from "../data/recipes";
+import { localizeRecipe, localizeUiPart } from "../i18n/content-en";
+import { localizeLibrary } from "../i18n/libraries-core-en";
 import { t, localePath, type Locale } from "../i18n/ui";
 
 interface Props {
@@ -11,12 +13,13 @@ interface Props {
   lang: Locale;
 }
 
-const { part, lang } = Astro.props;
+const { part: rawPart, lang } = Astro.props;
+const part = localizeUiPart(rawPart, lang);
 const ui = t(lang);
 const isJa = lang === "ja";
 
-const reps = LIBRARIES.filter((l) => part.representativeLibraries.includes(l.id));
-const usedIn = RECIPES.filter((r) => part.relatedRecipeIds.includes(r.id));
+const reps = LIBRARIES.filter((l) => part.representativeLibraries.includes(l.id)).map((l) => localizeLibrary(l, lang));
+const usedIn = RECIPES.filter((r) => part.relatedRecipeIds.includes(r.id)).map((r) => localizeRecipe(r, lang));
 const idx = UI_PARTS.findIndex((p) => p.slug === part.slug);
 const prevPart = idx > 0 ? UI_PARTS[idx - 1] : undefined;
 const nextPart = idx >= 0 && idx < UI_PARTS.length - 1 ? UI_PARTS[idx + 1] : undefined;
@@ -29,14 +32,14 @@ const headings = [
 ];
 ---
 <DocsLayout
-  title={isJa ? part.name : `${part.englishName} — ${part.name}`}
+  title={isJa ? part.name : part.englishName}
   lang={lang}
   headings={headings}
   breadcrumbs={[{ label: ui.nav.uiParts, href: localePath(lang, "/ui-parts/") }]}
   prev={prevPart ? { label: isJa ? prevPart.name : prevPart.englishName, href: localePath(lang, `/ui-parts/${prevPart.slug}/`) } : undefined}
   next={nextPart ? { label: isJa ? nextPart.name : nextPart.englishName, href: localePath(lang, `/ui-parts/${nextPart.slug}/`) } : undefined}
 >
-  <h1>{isJa ? part.name : `${part.englishName} (${part.name})`}</h1>
+  <h1>{isJa ? part.name : part.englishName}</h1>
   <div class="badge-row">
     {part.aliases.map((a) => <span class="badge">{a}</span>)}
   </div>

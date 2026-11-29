@@ -4,6 +4,8 @@ import DemoPlayground from "../components/DemoPlayground.astro";
 import { LIBRARIES, type LibraryEntry } from "../data/libraries";
 import { getCategoryById } from "../data/categories";
 import { RECIPES } from "../data/recipes";
+import { localizeRecipe } from "../i18n/content-en";
+import { localizeLibrary } from "../i18n/libraries-core-en";
 import { t, localePath, type Locale } from "../i18n/ui";
 
 interface Props {
@@ -11,13 +13,14 @@ interface Props {
   lang: Locale;
 }
 
-const { lib, lang } = Astro.props;
+const { lib: rawLib, lang } = Astro.props;
+const lib = localizeLibrary(rawLib, lang);
 const ui = t(lang);
 const isJa = lang === "ja";
 const cat = getCategoryById(lib.category);
 const g = lib.detailGuide;
-const relatedRecipes = RECIPES.filter((r) => lib.relatedRecipeIds.includes(r.id));
-const compareLibs = LIBRARIES.filter((l) => lib.compareWith.includes(l.id));
+const relatedRecipes = RECIPES.filter((r) => lib.relatedRecipeIds.includes(r.id)).map((r) => localizeRecipe(r, lang));
+const compareLibs = LIBRARIES.filter((l) => lib.compareWith.includes(l.id)).map((l) => localizeLibrary(l, lang));
 
 const headings = [
   { id: "overview", text: isJa ? "1. 概要と利用場面" : "1. Overview & Use Cases" },
@@ -68,7 +71,7 @@ const headings = [
       </ol>
       <div class="table-scroll">
         <table class="docs-table">
-          <thead><tr><th>Option / API</th><th>{isJa ? "働き" : "Effect"}</th></tr></thead>
+          <thead><tr><th>{isJa ? "オプション / API" : "Option / API"}</th><th>{isJa ? "働き" : "Effect"}</th></tr></thead>
           <tbody>
             {g.keyOptions.map((o) => <tr><td><code>{o.name}</code></td><td>{o.effect}</td></tr>)}
           </tbody>
@@ -117,18 +120,18 @@ const headings = [
   <div class="table-scroll">
     <table class="docs-table">
       <tbody>
-        <tr><th>npm / Version</th><td><code>{lib.npmPackage}</code> · {lib.version} ({lib.edition})</td></tr>
+        <tr><th>{isJa ? "npm / バージョン" : "npm / Version"}</th><td><code>{lib.npmPackage}</code> · {lib.version} ({lib.edition})</td></tr>
         <tr><th>{isJa ? "系譜・関係" : "Lineage"}</th><td>{lib.lineage}</td></tr>
         <tr><th>{isJa ? "jQueryとの関係" : "jQuery Relation"}</th><td>{ui.badges[lib.jqueryRelation]}</td></tr>
-        <tr><th>{isJa ? "ライセンス／無料範囲" : "License & Free Scope"}</th><td>{lib.license} — {lib.freeScope}（有料拡張: {lib.paidExtensions}）</td></tr>
-        <tr><th>{isJa ? "保守状況（確認日）" : "Maintenance (Verified)"}</th><td>{lib.maintenanceFact}（確認日: {lib.verifiedDate}）</td></tr>
+        <tr><th>{isJa ? "ライセンス／無料範囲" : "License & Free Scope"}</th><td>{lib.license} — {lib.freeScope}{isJa ? `（有料拡張: ${lib.paidExtensions}）` : ` (Paid add-ons: ${lib.paidExtensions})`}</td></tr>
+        <tr><th>{isJa ? "保守状況（確認日）" : "Maintenance (Verified)"}</th><td>{lib.maintenanceFact}{isJa ? `（確認日: ${lib.verifiedDate}）` : ` (Verified: ${lib.verifiedDate})`}</td></tr>
         <tr><th>{isJa ? "デモ検証結果" : "Demo Verification"}</th><td>jQuery {lib.demoVerification.jqueryVersion} / {lib.demoVerification.browser} / {lib.demoVerification.status} ({lib.demoVerification.date})</td></tr>
         <tr>
           <th>{isJa ? "公式リンク" : "Official Links"}</th>
           <td>
-            <a href={lib.officialUrl} target="_blank" rel="noopener noreferrer">Official</a> ·{" "}
-            <a href={lib.repoUrl} target="_blank" rel="noopener noreferrer">Repository</a> ·{" "}
-            <a href={lib.maintenanceEvidenceUrl} target="_blank" rel="noopener noreferrer">npm Evidence</a>
+            <a href={lib.officialUrl} target="_blank" rel="noopener noreferrer">{isJa ? "公式サイト" : "Official"}</a> ·{" "}
+            <a href={lib.repoUrl} target="_blank" rel="noopener noreferrer">{isJa ? "リポジトリ" : "Repository"}</a> ·{" "}
+            <a href={lib.maintenanceEvidenceUrl} target="_blank" rel="noopener noreferrer">{isJa ? "npm根拠" : "npm Evidence"}</a>
           </td>
         </tr>
       </tbody>

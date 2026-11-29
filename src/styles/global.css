@@ -152,8 +152,9 @@ a:hover {
 .header-nav {
   display: flex;
   align-items: center;
-  gap: 18px;
-  font-size: 0.9rem;
+  gap: 14px;
+  font-size: 0.85rem;
+  min-width: 0;
 }
 
 .header-nav a {
@@ -179,6 +180,7 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .icon-btn {
@@ -234,10 +236,13 @@ a:hover {
   display: none;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1120px) {
   .header-nav {
     display: none;
   }
+}
+
+@media (max-width: 960px) {
   .mobile-menu-btn {
     display: inline-flex;
   }

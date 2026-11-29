@@ -1,12 +1,14 @@
 ---
 import DocsLayout from "../layouts/DocsLayout.astro";
 import { GLOSSARY_TERMS } from "../data/glossary";
+import { localizeGlossary } from "../i18n/content-en";
 import { t, localePath, type Locale } from "../i18n/ui";
 
 interface Props { lang: Locale; }
 const { lang } = Astro.props;
 const ui = t(lang);
 const isJa = lang === "ja";
+const terms = GLOSSARY_TERMS.map((g) => localizeGlossary(g, lang));
 ---
 <DocsLayout
   title={ui.nav.glossary}
@@ -32,11 +34,11 @@ const isJa = lang === "ja";
         </tr>
       </thead>
       <tbody>
-        {GLOSSARY_TERMS.map((g) => (
-          <tr id={g.id}>
+        {terms.map((g) => (
+          <tr>
             <td>
               <strong>{g.term}</strong>
-              <div style="font-size:0.78rem;color:var(--text-faint);">{g.english}</div>
+              {isJa && <div style="font-size:0.78rem;color:var(--text-faint);">{g.english}</div>}
               {g.relatedHref && (
                 <div><a href={localePath(lang, g.relatedHref)} style="font-size:0.78rem;">→ {isJa ? "関連ページ" : "Related"}</a></div>
               )}

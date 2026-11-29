@@ -1,12 +1,14 @@
 ---
 import DocsLayout from "../layouts/DocsLayout.astro";
 import { UI_PARTS } from "../data/ui-parts";
+import { localizeUiPart } from "../i18n/content-en";
 import { t, localePath, type Locale } from "../i18n/ui";
 
 interface Props { lang: Locale; }
 const { lang } = Astro.props;
 const ui = t(lang);
 const isJa = lang === "ja";
+const parts = UI_PARTS.map((p) => localizeUiPart(p, lang));
 ---
 <DocsLayout
   title={ui.nav.uiParts}
@@ -23,13 +25,13 @@ const isJa = lang === "ja";
   </p>
 
   <div class="card-grid">
-    {UI_PARTS.map((p) => (
+    {parts.map((p) => (
       <a href={localePath(lang, `/ui-parts/${p.slug}/`)} class="doc-card">
         <div class="badge-row" style="margin:0;">
-          <span class="badge accent">{p.englishName}</span>
+          {!isJa && <span class="badge accent">{p.englishName}</span>}
           {p.demoId && <span class="badge success">{ui.badges.liveDemo}</span>}
         </div>
-        <h3>{isJa ? p.name : `${p.englishName} (${p.name})`}</h3>
+        <h3>{isJa ? p.name : p.englishName}</h3>
         <p>{p.summary}</p>
       </a>
     ))}

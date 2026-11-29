@@ -1,5 +1,6 @@
 ---
 import { getDemoById } from "../demos/registry";
+import { localizeDemoTitle } from "../i18n/content-en";
 import { t, type Locale } from "../i18n/ui";
 
 interface Props {
@@ -9,13 +10,14 @@ interface Props {
 
 const { id, lang } = Astro.props;
 const demo = getDemoById(id);
+const demoTitle = demo ? localizeDemoTitle(demo.meta.id, demo.meta.title, lang) : "";
 const ui = t(lang);
 const uid = `demo-${id}-${Math.random().toString(36).slice(2, 7)}`;
 ---
 {demo ? (
   <section class="demo-box" data-demo-playground={uid} data-demo-id={demo.meta.id}>
     <div class="demo-toolbar">
-      <div class="demo-tabs" role="tablist" aria-label={demo.meta.title}>
+      <div class="demo-tabs" role="tablist" aria-label={demoTitle}>
         <button type="button" class="demo-tab active" role="tab" aria-selected="true" data-tab="preview">{ui.demo.preview}</button>
         <button type="button" class="demo-tab" role="tab" aria-selected="false" data-tab="html">{ui.demo.html}</button>
         <button type="button" class="demo-tab" role="tab" aria-selected="false" data-tab="css">{ui.demo.css}</button>
@@ -33,7 +35,7 @@ const uid = `demo-${id}-${Math.random().toString(36).slice(2, 7)}`;
       <iframe
         class="demo-iframe"
         src={`/demo-frame/${demo.meta.id}/`}
-        title={demo.meta.title}
+        title={demoTitle}
         loading={demo.meta.isRecipe ? "eager" : "lazy"}
         style={`height:${demo.meta.height}px;`}
         sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups"
@@ -47,9 +49,15 @@ const uid = `demo-${id}-${Math.random().toString(36).slice(2, 7)}`;
     <div class="demo-meta-bar">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
         <strong>{ui.demo.deps}:</strong>
-        {demo.meta.dependencies.map((d) => (
-          <span class="badge">{d.name} {d.version}</span>
-        ))}
+        {demo.meta.dependencies.map((d) => {
+          const name = lang === "en"
+            ? d.name.replace("HTML/CSS/JS標準", "Native HTML/CSS/JS")
+            : d.name;
+          const version = lang === "en"
+            ? d.version.replace("ネイティブ", "Native").replace("標準", "Standard")
+            : d.version;
+          return <span class="badge">{name} {version}</span>;
+        })}
       </div>
       <div style="font-size:0.75rem;color:var(--text-faint);">{ui.demo.isolationNote}</div>
       <details class="demo-log-details">

@@ -77,7 +77,7 @@ function fetchSuggestions(q) {
       renderList(res);
     })
     .fail((_xhr, status) => {
-      if (status !== "abort") showError("検索に失敗しました");
+      if (status !== "abort") showError("${isJa ? "検索に失敗しました" : "Search failed"}");
     });
 }`}</code></pre>
 

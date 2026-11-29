@@ -43,7 +43,7 @@ export const UI_STRINGS = {
       ctaPrimary: "Explore Libraries",
       ctaSecondary: "Try Advanced Search Recipe",
       searchPlaceholder:
-        "Search UI parts, libraries, aliases (e.g. Lightbox, Select2, Spreadsheet, 画像拡大)...",
+        "Search UI parts, libraries, aliases (e.g. Lightbox, Select2, Spreadsheet, Modal)...",
     },
     home: {
       entryHeading: "Three Ways In",

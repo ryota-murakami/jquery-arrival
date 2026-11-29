@@ -5,6 +5,8 @@ import { LIBRARIES } from "../data/libraries";
 import { UI_PARTS } from "../data/ui-parts";
 import { RECIPES } from "../data/recipes";
 import { CATEGORIES } from "../data/categories";
+import { localizeCategory, localizeRecipe, localizeUiPart } from "../i18n/content-en";
+import { localizeLibrary } from "../i18n/libraries-core-en";
 
 interface Props {
   title: string;
@@ -20,35 +22,48 @@ const otherLocale: Locale = lang === "en" ? "ja" : "en";
 const switchHref = switchLocalePath(pathname, otherLocale);
 
 const searchIndex = [
-  ...RECIPES.map((r) => ({
-    title: r.title,
-    subtitle: r.subtitle,
-    kind: lang === "en" ? "Recipe" : "実践レシピ",
-    href: localePath(lang, `/recipes/${r.slug}/`),
-    keywords: `${r.title} ${r.subtitle} ${r.summary} ${r.librariesUsed.map((l) => l.name).join(" ")}`.toLowerCase(),
-  })),
-  ...UI_PARTS.map((p) => ({
-    title: `${p.name} (${p.englishName})`,
-    subtitle: p.summary,
-    kind: lang === "en" ? "UI Part" : "UIパーツ",
-    href: localePath(lang, `/ui-parts/${p.slug}/`),
-    keywords: `${p.name} ${p.englishName} ${p.aliases.join(" ")} ${p.summary}`.toLowerCase(),
-  })),
-  ...LIBRARIES.map((l) => ({
-    title: l.name,
-    subtitle: l.shortDesc,
-    kind: l.hasDetailGuide ? (lang === "en" ? "Library Guide" : "詳解ライブラリ") : (lang === "en" ? "Library" : "ライブラリ"),
-    href: localePath(lang, `/libraries/${l.slug}/`),
-    keywords: `${l.name} ${l.aliases.join(" ")} ${l.shortDesc} ${l.useCases.join(" ")} ${l.category} ${l.npmPackage}`.toLowerCase(),
-  })),
-  ...CATEGORIES.map((c) => ({
-    title: `${c.name} (${c.englishName})`,
-    subtitle: c.shortDesc,
-    kind: lang === "en" ? "Category" : "カテゴリ",
-    href: localePath(lang, `/libraries/?category=${c.slug}`),
-    keywords: `${c.name} ${c.englishName} ${c.shortDesc} ${c.typicalChoices.join(" ")}`.toLowerCase(),
-  })),
+  ...RECIPES.map((r) => {
+    const lr = localizeRecipe(r, lang);
+    return {
+      title: lr.title,
+      subtitle: lr.subtitle,
+      kind: lang === "en" ? "Recipe" : "実践レシピ",
+      href: localePath(lang, `/recipes/${r.slug}/`),
+      keywords: `${r.title} ${lr.title} ${r.subtitle} ${lr.subtitle} ${r.summary} ${lr.summary} ${r.librariesUsed.map((l) => l.name).join(" ")}`.toLowerCase(),
+    };
+  }),
+  ...UI_PARTS.map((p) => {
+    const lp = localizeUiPart(p, lang);
+    return {
+      title: lang === "en" ? p.englishName : p.name,
+      subtitle: lp.summary,
+      kind: lang === "en" ? "UI Part" : "UIパーツ",
+      href: localePath(lang, `/ui-parts/${p.slug}/`),
+      keywords: `${p.name} ${p.englishName} ${p.aliases.join(" ")} ${lp.aliases.join(" ")} ${p.summary} ${lp.summary}`.toLowerCase(),
+    };
+  }),
+  ...LIBRARIES.map((l) => {
+    const ll = localizeLibrary(l, lang);
+    return {
+      title: l.name,
+      subtitle: ll.shortDesc,
+      kind: l.hasDetailGuide ? (lang === "en" ? "Library Guide" : "詳解ライブラリ") : (lang === "en" ? "Library" : "ライブラリ"),
+      href: localePath(lang, `/libraries/${l.slug}/`),
+      keywords: `${l.name} ${l.aliases.join(" ")} ${l.shortDesc} ${ll.shortDesc} ${l.useCases.join(" ")} ${ll.useCases.join(" ")} ${l.category} ${l.npmPackage}`.toLowerCase(),
+    };
+  }),
+  ...CATEGORIES.map((c) => {
+    const lc = localizeCategory(c, lang);
+    return {
+      title: lang === "en" ? c.englishName : c.name,
+      subtitle: lc.shortDesc,
+      kind: lang === "en" ? "Category" : "カテゴリ",
+      href: localePath(lang, `/libraries/?category=${c.slug}`),
+      keywords: `${c.name} ${c.englishName} ${c.shortDesc} ${lc.shortDesc} ${c.typicalChoices.join(" ")}`.toLowerCase(),
+    };
+  }),
 ];
+const noMatchesText = lang === "en" ? "No matching entries." : "一致する項目がありません。";
 ---
 <!doctype html>
 <html lang={lang}>
@@ -132,8 +147,9 @@ const searchIndex = [
       <div class="search-dialog-body" id="global-search-results"></div>
     </dialog>
 
-    <script is:inline define:vars={{ searchIndex }}>
+    <script is:inline define:vars={{ searchIndex, noMatchesText }}>
       window.__ATLAS_SEARCH_INDEX__ = searchIndex;
+      window.__ATLAS_NO_MATCHES__ = noMatchesText;
     </script>
     <script is:inline>
       (function () {
@@ -182,7 +198,7 @@ const searchIndex = [
             var empty = document.createElement("p");
             empty.style.padding = "16px";
             empty.style.color = "var(--text-muted)";
-            empty.textContent = "No matching entries.";
+            empty.textContent = window.__ATLAS_NO_MATCHES__ || "No matching entries.";
             results.appendChild(empty);
             return;
           }

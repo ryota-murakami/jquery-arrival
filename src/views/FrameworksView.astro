@@ -2,20 +2,22 @@
 import DocsLayout from "../layouts/DocsLayout.astro";
 import DemoPlayground from "../components/DemoPlayground.astro";
 import { COMPARISONS } from "../data/comparisons";
+import { localizeComparison } from "../i18n/content-en";
 import { t, localePath, type Locale } from "../i18n/ui";
 
 interface Props { lang: Locale; }
 const { lang } = Astro.props;
 const ui = t(lang);
 const isJa = lang === "ja";
-const fwTable = COMPARISONS.find((c) => c.id === "ui-css-frameworks");
+const rawFwTable = COMPARISONS.find((c) => c.id === "ui-css-frameworks");
+const fwTable = rawFwTable ? localizeComparison(rawFwTable, lang) : undefined;
 
 const headings = [
   { id: "matrix", text: isJa ? "UI / CSSフレームワーク比較表" : "UI / CSS Frameworks Matrix" },
-  { id: "bootstrap", text: "Bootstrap 5.3 (jQuery不要)" },
-  { id: "materialize", text: "Materialize (Dogfalo 1.0 vs Community Fork)" },
-  { id: "bulma", text: "Bulma 1.0 (CSS専用 + 少量JS/jQuery)" },
-  { id: "jquery-ui", text: "jQuery UI (ウィジェット・保守)" },
+  { id: "bootstrap", text: isJa ? "Bootstrap 5.3（jQuery不要）" : "Bootstrap 5.3 (No jQuery)" },
+  { id: "materialize", text: isJa ? "Materialize（Dogfalo 1.0 系譜デモ）" : "Materialize (Dogfalo 1.0 vs. Community Fork)" },
+  { id: "bulma", text: isJa ? "Bulma 1.0（CSS専用 ＋ jQueryトグル）" : "Bulma 1.0 (CSS-Only + Minimal jQuery Toggle)" },
+  { id: "jquery-ui", text: isJa ? "jQuery UI（公式ウィジェット）" : "jQuery UI (Official Widgets)" },
 ];
 ---
 <DocsLayout
@@ -62,15 +64,15 @@ const headings = [
     </>
   )}
 
-  <h2 id="bootstrap">Bootstrap 5.3（jQuery不要）</h2>
+  <h2 id="bootstrap">{headings[1].text}</h2>
   <DemoPlayground id="framework-bootstrap" lang={lang} />
 
-  <h2 id="materialize">Materialize（Dogfalo 1.0 系譜デモ）</h2>
+  <h2 id="materialize">{headings[2].text}</h2>
   <DemoPlayground id="framework-materialize" lang={lang} />
 
-  <h2 id="bulma">Bulma 1.0（CSS専用 ＋ jQueryトグル）</h2>
+  <h2 id="bulma">{headings[3].text}</h2>
   <DemoPlayground id="framework-bulma" lang={lang} />
 
-  <h2 id="jquery-ui">jQuery UI（公式ウィジェット）</h2>
+  <h2 id="jquery-ui">{headings[4].text}</h2>
   <DemoPlayground id="jquery-ui-widgets" lang={lang} />
 </DocsLayout>

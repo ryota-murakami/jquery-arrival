@@ -3,6 +3,7 @@ import BaseLayout from "./BaseLayout.astro";
 import { t, localePath, type Locale } from "../i18n/ui";
 import { RECIPES } from "../data/recipes";
 import { UI_PARTS } from "../data/ui-parts";
+import { localizeRecipe } from "../i18n/content-en";
 
 interface Heading {
   id: string;
@@ -54,7 +55,7 @@ const sidebarSections = [
     title: ui.nav.recipes,
     links: [
       { label: lang === "en" ? "All Recipes" : "実践レシピ一覧", href: localePath(lang, "/recipes/") },
-      ...RECIPES.map((r) => ({ label: r.title, href: localePath(lang, `/recipes/${r.slug}/`) })),
+      ...RECIPES.map((r) => ({ label: localizeRecipe(r, lang).title, href: localePath(lang, `/recipes/${r.slug}/`) })),
     ],
   },
   {
