@@ -152,9 +152,16 @@ a:hover {
 .header-nav {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 14px;
   font-size: 0.85rem;
   min-width: 0;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.header-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .header-nav a {
@@ -238,8 +245,8 @@ a:hover {
 
 @media (max-width: 1180px) {
   .header-nav {
-    gap: 10px;
-    font-size: 0.8rem;
+    gap: 8px;
+    font-size: 0.78rem;
   }
 }
 
