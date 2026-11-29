@@ -1,0 +1,10 @@
+---
+import UiPartDetailView from "../../../views/UiPartDetailView.astro";
+import { UI_PARTS } from "../../../data/ui-parts";
+
+export function getStaticPaths() {
+  return UI_PARTS.map((part) => ({ params: { slug: part.slug }, props: { part } }));
+}
+const { part } = Astro.props;
+---
+<UiPartDetailView part={part} lang="ja" />

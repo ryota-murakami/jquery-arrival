@@ -1,0 +1,53 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import { GLOSSARY_TERMS } from "../data/glossary";
+import { localizeGlossary } from "../i18n/content-en";
+import { t, localePath, type Locale } from "../i18n/ui";
+
+interface Props { lang: Locale; }
+const { lang } = Astro.props;
+const ui = t(lang);
+const isJa = lang === "ja";
+const terms = GLOSSARY_TERMS.map((g) => localizeGlossary(g, lang));
+---
+<DocsLayout
+  title={ui.nav.glossary}
+  lang={lang}
+  breadcrumbs={[]}
+  prev={{ label: ui.nav.learningPaths, href: localePath(lang, "/learning-paths/") }}
+  next={{ label: ui.nav.policy, href: localePath(lang, "/policy/") }}
+>
+  <h1>{ui.nav.glossary}</h1>
+  <p>
+    {isJa
+      ? "Lightbox・Carousel・Modal・Toast・Tooltip・Popover・Datepicker・Calendar・DataTable・Spreadsheet など、Web UIとjQueryの頻出用語を日本語・英語対応で整理しています。"
+      : "Bilingual JP/EN glossary of Web UI patterns and jQuery architecture terms, with explicit distinctions between commonly confused concepts."}
+  </p>
+
+  <div class="table-scroll">
+    <table class="docs-table">
+      <thead>
+        <tr>
+          <th>{isJa ? "用語" : "Term"}</th>
+          <th>{isJa ? "概要" : "Definition"}</th>
+          <th>{isJa ? "混同しやすい点・補足" : "Distinction / Note"}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {terms.map((g) => (
+          <tr>
+            <td>
+              <strong>{g.term}</strong>
+              {isJa && <div style="font-size:0.78rem;color:var(--text-faint);">{g.english}</div>}
+              {g.relatedHref && (
+                <div><a href={localePath(lang, g.relatedHref)} style="font-size:0.78rem;">→ {isJa ? "関連ページ" : "Related"}</a></div>
+              )}
+            </td>
+            <td>{g.definition}</td>
+            <td>{g.distinction}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</DocsLayout>

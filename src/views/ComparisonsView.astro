@@ -1,0 +1,55 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import { COMPARISONS } from "../data/comparisons";
+import { localizeComparison } from "../i18n/content-en";
+import { t, localePath, type Locale } from "../i18n/ui";
+
+interface Props { lang: Locale; }
+const { lang } = Astro.props;
+const ui = t(lang);
+const isJa = lang === "ja";
+const comparisons = COMPARISONS.map((c) => localizeComparison(c, lang));
+
+const headings = comparisons.map((c) => ({ id: c.id, text: c.title }));
+---
+<DocsLayout
+  title={ui.nav.comparisons}
+  lang={lang}
+  headings={headings}
+  breadcrumbs={[]}
+  prev={{ label: ui.nav.frameworks, href: localePath(lang, "/frameworks/") }}
+  next={{ label: ui.nav.learningPaths, href: localePath(lang, "/learning-paths/") }}
+>
+  <h1>{ui.nav.comparisons}</h1>
+  <p>
+    {isJa
+      ? "混同しやすいUIパーツや候補ライブラリを、判断軸・ライセンス・jQuery依存・標準HTMLで足りる条件まで含めて比較します。"
+      : "Decision guides comparing frequently confused UI patterns and library candidates across jQuery dependency, license terms, and native HTML alternatives."}
+  </p>
+
+  {comparisons.map((c) => (
+    <section>
+      <h2 id={c.id}>{c.title}</h2>
+      <p>{c.summary}</p>
+      <div class="table-scroll">
+        <table class="docs-table">
+          <thead><tr>{c.columns.map((col) => <th>{col}</th>)}</tr></thead>
+          <tbody>
+            {c.rows.map((row) => (
+              <tr>
+                <td><strong>{row.label}</strong></td>
+                {row.values.map((cell) => <td>{cell}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <strong>{isJa ? "判断ルール" : "Decision Rules"}:</strong>
+        <ul style="margin:6px 0 0;">
+          {c.decisionRule.map((rule) => <li>{rule}</li>)}
+        </ul>
+      </div>
+    </section>
+  ))}
+</DocsLayout>

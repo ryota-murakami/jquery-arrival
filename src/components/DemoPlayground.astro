@@ -1,0 +1,165 @@
+---
+import { getDemoById } from "../demos/registry";
+import { localizeDemoTitle } from "../i18n/content-en";
+import { t, type Locale } from "../i18n/ui";
+
+interface Props {
+  id: string;
+  lang: Locale;
+}
+
+const { id, lang } = Astro.props;
+const demo = getDemoById(id);
+const demoTitle = demo ? localizeDemoTitle(demo.meta.id, demo.meta.title, lang) : "";
+const ui = t(lang);
+const uid = `demo-${id}-${Math.random().toString(36).slice(2, 7)}`;
+---
+{demo ? (
+  <section class="demo-box" data-demo-playground={uid} data-demo-id={demo.meta.id}>
+    <div class="demo-toolbar">
+      <div class="demo-tabs" role="tablist" aria-label={demoTitle}>
+        <button type="button" class="demo-tab active" role="tab" aria-selected="true" data-tab="preview">{ui.demo.preview}</button>
+        <button type="button" class="demo-tab" role="tab" aria-selected="false" data-tab="html">{ui.demo.html}</button>
+        <button type="button" class="demo-tab" role="tab" aria-selected="false" data-tab="css">{ui.demo.css}</button>
+        <button type="button" class="demo-tab" role="tab" aria-selected="false" data-tab="js">{ui.demo.js}</button>
+      </div>
+      <div class="demo-actions">
+        <button type="button" class="demo-btn" data-action="copy" data-label-copy={ui.demo.copy} data-label-copied={ui.demo.copied}>
+          {ui.demo.copy}
+        </button>
+        <button type="button" class="demo-btn" data-action="reset">{ui.demo.reset}</button>
+      </div>
+    </div>
+
+    <div class={`demo-frame-wrap ${demo.meta.darkFrame ? "dark-frame" : ""}`} data-panel="preview">
+      <iframe
+        class="demo-iframe"
+        src={`/demo-frame/${demo.meta.id}/`}
+        title={demoTitle}
+        loading={demo.meta.isRecipe ? "eager" : "lazy"}
+        style={`height:${demo.meta.height}px;`}
+        sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups"
+      ></iframe>
+    </div>
+
+    <pre class="demo-code-panel" data-panel="html"><code>{demo.html}</code></pre>
+    <pre class="demo-code-panel" data-panel="css"><code>{demo.css}</code></pre>
+    <pre class="demo-code-panel" data-panel="js"><code>{demo.js}</code></pre>
+
+    <div class="demo-meta-bar">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+        <strong>{ui.demo.deps}:</strong>
+        {demo.meta.dependencies.map((d) => {
+          const name = lang === "en"
+            ? d.name.replace("HTML/CSS/JS標準", "Native HTML/CSS/JS")
+            : d.name;
+          const version = lang === "en"
+            ? d.version.replace("ネイティブ", "Native").replace("標準", "Standard")
+            : d.version;
+          return <span class="badge">{name} {version}</span>;
+        })}
+      </div>
+      <div style="font-size:0.75rem;color:var(--text-faint);">{ui.demo.isolationNote}</div>
+      <details class="demo-log-details">
+        <summary>{ui.demo.eventLog} (<span data-log-count>0</span>)</summary>
+        <div style="margin-top:6px;display:flex;justify-content:flex-end;">
+          <button type="button" class="demo-btn" data-action="clear-log">{ui.demo.clearLog}</button>
+        </div>
+        <ul class="demo-log-list" data-log-list></ul>
+      </details>
+    </div>
+  </section>
+) : (
+  <div class="callout warn">Demo "{id}" not found.</div>
+)}
+
+<script is:inline>
+  if (!window.__ATLAS_DEMO_INIT__) {
+    window.__ATLAS_DEMO_INIT__ = true;
+
+    document.addEventListener("click", function (e) {
+      var target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+
+      var tabBtn = target.closest(".demo-tab");
+      if (tabBtn) {
+        var box = tabBtn.closest("[data-demo-playground]");
+        if (!box) return;
+        var tab = tabBtn.getAttribute("data-tab");
+        box.querySelectorAll(".demo-tab").forEach(function (b) {
+          var active = b === tabBtn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        box.querySelectorAll("[data-panel]").forEach(function (p) {
+          var isPreview = p.getAttribute("data-panel") === "preview";
+          var match = p.getAttribute("data-panel") === tab;
+          if (isPreview) {
+            p.style.display = match ? "block" : "none";
+          } else {
+            p.classList.toggle("active", match);
+          }
+        });
+        return;
+      }
+
+      var actionBtn = target.closest("[data-action]");
+      if (actionBtn) {
+        var box2 = actionBtn.closest("[data-demo-playground]");
+        if (!box2) return;
+        var action = actionBtn.getAttribute("data-action");
+        if (action === "reset") {
+          var iframe = box2.querySelector("iframe");
+          if (iframe) {
+            var base = iframe.src.split("?")[0];
+            iframe.src = base + "?r=" + Date.now();
+          }
+          var list = box2.querySelector("[data-log-list]");
+          var cnt = box2.querySelector("[data-log-count]");
+          if (list) list.textContent = "";
+          if (cnt) cnt.textContent = "0";
+        } else if (action === "copy") {
+          var activeTab = box2.querySelector(".demo-tab.active");
+          var tabName = activeTab ? activeTab.getAttribute("data-tab") : "js";
+          var targetPanel = tabName === "preview" ? "js" : tabName;
+          var panel = box2.querySelector('[data-panel="' + targetPanel + '"]');
+          var text = panel ? panel.textContent || "" : "";
+          navigator.clipboard.writeText(text).then(function () {
+            var orig = actionBtn.getAttribute("data-label-copy") || "Copy";
+            var copied = actionBtn.getAttribute("data-label-copied") || "Copied";
+            actionBtn.textContent = copied;
+            setTimeout(function () { actionBtn.textContent = orig; }, 1500);
+          }).catch(function () {});
+        } else if (action === "clear-log") {
+          var list2 = box2.querySelector("[data-log-list]");
+          var cnt2 = box2.querySelector("[data-log-count]");
+          if (list2) list2.textContent = "";
+          if (cnt2) cnt2.textContent = "0";
+        }
+      }
+    });
+
+    window.addEventListener("message", function (event) {
+      if (event.origin !== window.location.origin) return;
+      var data = event.data;
+      if (!data || typeof data !== "object" || data.source !== "jquery-atlas-demo") return;
+      document.querySelectorAll("[data-demo-playground]").forEach(function (box) {
+        var iframe = box.querySelector("iframe");
+        if (!iframe || iframe.contentWindow !== event.source) return;
+        if (data.type === "resize" && typeof data.height === "number" && data.height > 120) {
+          iframe.style.height = Math.min(Math.max(data.height, 180), 1600) + "px";
+        } else if (data.type === "log" && typeof data.message === "string") {
+          var list = box.querySelector("[data-log-list]");
+          var cnt = box.querySelector("[data-log-count]");
+          if (list) {
+            var li = document.createElement("li");
+            var ts = new Date().toLocaleTimeString();
+            li.textContent = "[" + ts + "] " + data.message;
+            list.prepend(li);
+            if (cnt) cnt.textContent = String(list.children.length);
+          }
+        }
+      });
+    });
+  }
+</script>

@@ -1,0 +1,156 @@
+---
+import BaseLayout from "./BaseLayout.astro";
+import { t, localePath, type Locale } from "../i18n/ui";
+import { RECIPES } from "../data/recipes";
+import { UI_PARTS } from "../data/ui-parts";
+import { localizeRecipe } from "../i18n/content-en";
+
+interface Heading {
+  id: string;
+  text: string;
+}
+
+interface NavLink {
+  label: string;
+  href: string;
+}
+
+interface Props {
+  title: string;
+  description?: string;
+  lang: Locale;
+  headings?: Heading[];
+  breadcrumbs?: NavLink[];
+  prev?: NavLink;
+  next?: NavLink;
+  wide?: boolean;
+}
+
+const {
+  title,
+  description,
+  lang,
+  headings = [],
+  breadcrumbs = [],
+  prev,
+  next,
+  wide = false,
+} = Astro.props;
+
+const ui = t(lang);
+const pathname = Astro.url.pathname;
+
+const sidebarSections = [
+  {
+    title: lang === "en" ? "Guide" : "ガイド",
+    links: [
+      { label: ui.nav.home, href: localePath(lang, "/") },
+      { label: ui.nav.gettingStarted, href: localePath(lang, "/getting-started/") },
+      { label: ui.nav.learningPaths, href: localePath(lang, "/learning-paths/") },
+      { label: ui.nav.glossary, href: localePath(lang, "/glossary/") },
+      { label: ui.nav.policy, href: localePath(lang, "/policy/") },
+    ],
+  },
+  {
+    title: ui.nav.recipes,
+    links: [
+      { label: lang === "en" ? "All Recipes" : "実践レシピ一覧", href: localePath(lang, "/recipes/") },
+      ...RECIPES.map((r) => ({ label: localizeRecipe(r, lang).title, href: localePath(lang, `/recipes/${r.slug}/`) })),
+    ],
+  },
+  {
+    title: lang === "en" ? "Atlas & Reference" : "図鑑・比較",
+    links: [
+      { label: ui.nav.libraries, href: localePath(lang, "/libraries/") },
+      { label: ui.nav.uiParts, href: localePath(lang, "/ui-parts/") },
+      { label: ui.nav.frameworks, href: localePath(lang, "/frameworks/") },
+      { label: ui.nav.comparisons, href: localePath(lang, "/comparisons/") },
+    ],
+  },
+  {
+    title: lang === "en" ? "Key UI Parts" : "主要UIパーツ",
+    links: UI_PARTS.slice(0, 10).map((p) => ({
+      label: lang === "en" ? p.englishName : p.name,
+      href: localePath(lang, `/ui-parts/${p.slug}/`),
+    })),
+  },
+];
+---
+<BaseLayout title={title} description={description} lang={lang}>
+  <div class={`docs-shell ${wide ? "wide-mode" : ""}`}>
+    <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation Navigation">
+      {sidebarSections.map((sec) => (
+        <div class="sidebar-group">
+          <div class="sidebar-title">{sec.title}</div>
+          {sec.links.map((link) => {
+            const isActive = pathname === link.href;
+            return (
+              <a href={link.href} class={`sidebar-link ${isActive ? "active" : ""}`}>
+                {link.label}
+              </a>
+            );
+          })}
+        </div>
+      ))}
+    </aside>
+
+    <main class="docs-main" data-pagefind-body>
+      <article class="docs-prose">
+        {breadcrumbs.length > 0 && (
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <a href={localePath(lang, "/")}>{ui.nav.home}</a>
+            {breadcrumbs.map((b) => (
+              <>
+                <span>/</span>
+                <a href={b.href}>{b.label}</a>
+              </>
+            ))}
+            <span>/</span>
+            <span aria-current="page">{title}</span>
+          </nav>
+        )}
+
+        {headings.length > 0 && (
+          <details class="mobile-toc">
+            <summary>{ui.docs.onThisPage}</summary>
+            <ul class="toc-list" style="margin-top:8px;">
+              {headings.map((h) => (
+                <li><a href={`#${h.id}`}>{h.text}</a></li>
+              ))}
+            </ul>
+          </details>
+        )}
+
+        <slot />
+
+        {(prev || next) && (
+          <nav class="prev-next" aria-label="Pagination">
+            {prev ? (
+              <a href={prev.href}>
+                <small>← {ui.docs.previous}</small>
+                <strong>{prev.label}</strong>
+              </a>
+            ) : <div />}
+            {next && (
+              <a href={next.href} class="next-link">
+                <small>{ui.docs.next} →</small>
+                <strong>{next.label}</strong>
+              </a>
+            )}
+          </nav>
+        )}
+      </article>
+    </main>
+
+    {!wide && headings.length > 0 && (
+      <aside class="docs-toc" aria-label={ui.docs.onThisPage}>
+        <div class="toc-title">{ui.docs.onThisPage}</div>
+        <ul class="toc-list">
+          {headings.map((h) => (
+            <li><a href={`#${h.id}`}>{h.text}</a></li>
+          ))}
+        </ul>
+      </aside>
+    )}
+  </div>
+</BaseLayout>

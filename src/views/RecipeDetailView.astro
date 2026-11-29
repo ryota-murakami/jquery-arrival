@@ -1,0 +1,82 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import DemoPlayground from "../components/DemoPlayground.astro";
+import { RECIPES, type RecipeSummary } from "../data/recipes";
+import { localizeRecipe } from "../i18n/content-en";
+import { t, localePath, type Locale } from "../i18n/ui";
+
+interface Props {
+  recipe: RecipeSummary;
+  lang: Locale;
+}
+
+const { recipe: rawRecipe, lang } = Astro.props;
+const recipe = localizeRecipe(rawRecipe, lang);
+const ui = t(lang);
+const isJa = lang === "ja";
+const idx = RECIPES.findIndex((r) => r.slug === recipe.slug);
+const prev = idx > 0 ? localizeRecipe(RECIPES[idx - 1], lang) : undefined;
+const next = idx >= 0 && idx < RECIPES.length - 1 ? localizeRecipe(RECIPES[idx + 1], lang) : undefined;
+---
+<DocsLayout
+  title={recipe.title}
+  description={recipe.summary}
+  lang={lang}
+  wide={true}
+  breadcrumbs={[{ label: ui.nav.recipes, href: localePath(lang, "/recipes/") }]}
+  prev={prev ? { label: prev.title, href: localePath(lang, `/recipes/${prev.slug}/`) } : undefined}
+  next={next ? { label: next.title, href: localePath(lang, `/recipes/${next.slug}/`) } : undefined}
+>
+  <div class="badge-row">
+    <span class="badge accent">{recipe.badgeLabel}</span>
+    <span class="badge">{ui.badges[recipe.difficulty]}</span>
+    <span class="badge success">{ui.badges.liveDemo}</span>
+  </div>
+
+  <h1>{recipe.title}</h1>
+  <p>{recipe.summary}</p>
+
+  <div class="callout warn">
+    <strong>{isJa ? "学習用実装の境界" : "Scope & Boundary"}:</strong> {recipe.boundaryNote}
+  </div>
+
+  <DemoPlayground id={recipe.demoId} lang={lang} />
+
+  <h2>{isJa ? "ライブラリの役割分担" : "Library Responsibilities"}</h2>
+  <div class="table-scroll">
+    <table class="docs-table">
+      <thead><tr><th>{isJa ? "ライブラリ" : "Library"}</th><th>{isJa ? "バージョン" : "Version"}</th><th>{isJa ? "担当する責務" : "Responsibility"}</th></tr></thead>
+      <tbody>
+        {recipe.librariesUsed.map((l) => (
+          <tr><td><strong>{l.name}</strong></td><td><code>{l.version}</code></td><td>{l.role}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>{isJa ? "共有データとイベントの流れ" : "Shared State & Event Flow"}</h2>
+  <p>{recipe.sharedDataDescription}</p>
+  <ol>
+    {recipe.eventFlow.map((step) => <li>{step}</li>)}
+  </ol>
+
+  <h2>{isJa ? "連携時の落とし穴と実運用での追加処理" : "Integration Pitfalls & Production Additions"}</h2>
+  <ul>
+    {recipe.pitfalls.map((p) => <li>{p}</li>)}
+  </ul>
+  <h3>{isJa ? "本番運用で追加が必要になる処理" : "Required for Production"}</h3>
+  <ul>
+    {recipe.productionAdditions.map((a) => <li>{a}</li>)}
+  </ul>
+
+  <h2>{isJa ? "受入条件と「試してみよう」" : "Acceptance Criteria & Try It"}</h2>
+  <ul>
+    {recipe.acceptanceCriteria.map((c) => <li>{c}</li>)}
+  </ul>
+  <div class="callout">
+    <strong>{isJa ? "試してみよう" : "Try It"}:</strong>
+    <ul style="margin:6px 0 0;">
+      {recipe.tryItTasks.map((tk) => <li>{tk}</li>)}
+    </ul>
+  </div>
+</DocsLayout>

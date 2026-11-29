@@ -1,0 +1,78 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import DemoPlayground from "../components/DemoPlayground.astro";
+import { COMPARISONS } from "../data/comparisons";
+import { localizeComparison } from "../i18n/content-en";
+import { t, localePath, type Locale } from "../i18n/ui";
+
+interface Props { lang: Locale; }
+const { lang } = Astro.props;
+const ui = t(lang);
+const isJa = lang === "ja";
+const rawFwTable = COMPARISONS.find((c) => c.id === "ui-css-frameworks");
+const fwTable = rawFwTable ? localizeComparison(rawFwTable, lang) : undefined;
+
+const headings = [
+  { id: "matrix", text: isJa ? "UI / CSSフレームワーク比較表" : "UI / CSS Frameworks Matrix" },
+  { id: "bootstrap", text: isJa ? "Bootstrap 5.3（jQuery不要）" : "Bootstrap 5.3 (No jQuery)" },
+  { id: "materialize", text: isJa ? "Materialize（Dogfalo 1.0 系譜デモ）" : "Materialize (Dogfalo 1.0 vs. Community Fork)" },
+  { id: "bulma", text: isJa ? "Bulma 1.0（CSS専用 ＋ jQueryトグル）" : "Bulma 1.0 (CSS-Only + Minimal jQuery Toggle)" },
+  { id: "jquery-ui", text: isJa ? "jQuery UI（公式ウィジェット）" : "jQuery UI (Official Widgets)" },
+];
+---
+<DocsLayout
+  title={ui.nav.frameworks}
+  lang={lang}
+  headings={headings}
+  breadcrumbs={[]}
+  prev={{ label: ui.nav.recipes, href: localePath(lang, "/recipes/") }}
+  next={{ label: ui.nav.comparisons, href: localePath(lang, "/comparisons/") }}
+>
+  <h1>{ui.nav.frameworks}</h1>
+  <p>
+    {isJa
+      ? "Bootstrap、Materialize、Bulma、jQuery UI、Fomantic UI は「jQueryとの関係」も「系譜」も大きく異なります。CSS衝突を避けるため、以下の4デモはすべて独立した同一オリジンiframeで動作しています。"
+      : "Bootstrap, Materialize, Bulma, jQuery UI, and Fomantic UI differ sharply in jQuery dependency and lineage. Each demo below runs in its own isolated iframe so stylesheets never collide."}
+  </p>
+
+  <div class="callout warn">
+    <strong>{isJa ? "よくある誤解の整理" : "Key Factual Distinctions"}:</strong>
+    <ul style="margin:6px 0 0;">
+      <li><strong>Bulma</strong>: {isJa ? "純粋なCSSフレームワークであり、jQueryプラグインではありません（開閉は .is-active をJS/jQueryで切り替える）。" : "Pure CSS framework — NOT a jQuery plugin (toggling .is-active is done with minimal JS/jQuery)."}</li>
+      <li><strong>Bootstrap</strong>: {isJa ? "v4まではjQuery依存でしたが、v5以降はjQuery不要になりました。" : "v4 required jQuery; v5+ removed the jQuery dependency."}</li>
+      <li><strong>Materialize</strong>: {isJa ? "原版 Dogfalo/materialize (1.0.0・保守停滞) とコミュニティ後継 @materializecss/materialize (2.x) は別系譜です。" : "Original Dogfalo/materialize 1.0.0 (unmaintained) is distinct from the active community fork @materializecss/materialize."}</li>
+    </ul>
+  </div>
+
+  {fwTable && (
+    <>
+      <h2 id="matrix">{headings[0].text}</h2>
+      <div class="table-scroll">
+        <table class="docs-table">
+          <thead><tr>{fwTable.columns.map((c) => <th>{c}</th>)}</tr></thead>
+          <tbody>
+            {fwTable.rows.map((r) => (
+              <tr>
+                <td><strong>{r.label}</strong></td>
+                {r.values.map((cell) => <td>{cell}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul>{fwTable.decisionRule.map((rule) => <li>{rule}</li>)}</ul>
+    </>
+  )}
+
+  <h2 id="bootstrap">{headings[1].text}</h2>
+  <DemoPlayground id="framework-bootstrap" lang={lang} />
+
+  <h2 id="materialize">{headings[2].text}</h2>
+  <DemoPlayground id="framework-materialize" lang={lang} />
+
+  <h2 id="bulma">{headings[3].text}</h2>
+  <DemoPlayground id="framework-bulma" lang={lang} />
+
+  <h2 id="jquery-ui">{headings[4].text}</h2>
+  <DemoPlayground id="jquery-ui-widgets" lang={lang} />
+</DocsLayout>

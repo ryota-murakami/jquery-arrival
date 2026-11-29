@@ -1,0 +1,59 @@
+---
+import DocsLayout from "../layouts/DocsLayout.astro";
+import { LIBRARIES } from "../data/libraries";
+import { t, localePath, type Locale } from "../i18n/ui";
+
+interface Props { lang: Locale; }
+const { lang } = Astro.props;
+const ui = t(lang);
+const isJa = lang === "ja";
+
+const headings = [
+  { id: "stack", text: isJa ? "サイト基盤とデモ実行方式" : "Site Stack & Demo Isolation" },
+  { id: "jquery-versions", text: isJa ? "jQuery 3.8 vs 4.1 互換性方針" : "jQuery 3.8 vs 4.1 Compatibility Policy" },
+  { id: "licenses", text: isJa ? "ライセンス・保守確認ポリシー" : "License & Maintenance Policy" },
+  { id: "scope", text: isJa ? "デモ境界とセキュリティ方針" : "Demo Boundary & Security Policy" },
+];
+---
+<DocsLayout
+  title={ui.nav.policy}
+  lang={lang}
+  headings={headings}
+  breadcrumbs={[]}
+  prev={{ label: ui.nav.glossary, href: localePath(lang, "/glossary/") }}
+>
+  <h1>{ui.nav.policy}</h1>
+  <p>
+    {isJa
+      ? "Query Arrival の技術基盤、バージョン検証日、ライセンス根拠の扱い、および同一オリジンiframe隔離の境界を明示します。"
+      : "Technical architecture, version verification policy, license classification criteria, and iframe isolation boundaries for Query Arrival."}
+  </p>
+
+  <h2 id="stack">{headings[0].text}</h2>
+  <ul>
+    <li><strong>{isJa ? "サイト基盤" : "Framework"}:</strong> Astro 7 + Vite 8 (Vite+) + Bun + Pagefind ({isJa ? "英語デフォルト / 日本語 `/ja/` 対応" : "English default `/` + Japanese `/ja/`"}).</li>
+    <li><strong>{isJa ? "デモ実行方式" : "Demo Runtime"}:</strong> {isJa ? "すべての動作デモは `/demo-frame/[id]` の独立した同一オリジンiframe内で、バージョン固定のローカル資産（`public/vendor/`）のみを読み込んで実行します。表示コード（HTML/CSS/JSタブ）と実行コードは同一の単一ソースです。" : "Every live demo runs inside an isolated same-origin iframe (`/demo-frame/[id]`) using pinned local vendor assets (`public/vendor/`). Displayed code tabs and executed code come from the exact same source."}</li>
+    <li><strong>{isJa ? "登録データ" : "Catalog Coverage"}:</strong> {isJa ? `全26カテゴリ・${LIBRARIES.length}件の根拠確認済みライブラリを収録（2026-11-29時点でnpmレジストリと公式リポジトリを確認）。` : `${LIBRARIES.length} verified library entries across 26 categories (verified on 2026-11-29 against npm registry metadata).`}</li>
+  </ul>
+
+  <h2 id="jquery-versions">{headings[1].text}</h2>
+  <p>
+    {isJa
+      ? "npm の latest タグは jQuery 4.1.0 ですが、実務で使われる定番jQueryプラグイン（Select2, DataTables, QueryBuilder, Validation等）の多くは jQuery 3.x を前提としています。本サイトではデモ標準を jQuery 3.8.0 に固定し、4.x への移行時は jQuery Migrate を併用した検証手順を案内しています。"
+      : "While npm latest is jQuery 4.1.0, many widely used jQuery plugins still target jQuery 3.x APIs. Live demos pin jQuery 3.8.0 by default, and migration guidance recommends running jQuery Migrate before upgrading to 4.x."}
+  </p>
+
+  <h2 id="licenses">{headings[2].text}</h2>
+  <ul>
+    <li>{isJa ? "確認できたライセンス（MIT / Apache-2.0 / BSD-3-Clause 等）のみを「OSS許容ライセンス」フィルタへ含めます。" : "Only verified permissive OSS licenses (MIT, Apache-2.0, BSD-3-Clause, etc.) appear under the Permissive OSS filter."}</li>
+    <li>{isJa ? "GPLv3（HyperFormula, lightGallery等）はコピーレフト区分、Handsontable・ParamQuery・Kendo UI・DevExtreme・jQWidgets は商用／デュアルライセンス区分として明示分離します。" : "Copyleft licenses (GPLv3) and commercial/dual licenses (Handsontable, ParamQuery, Kendo UI, DevExtreme, jQWidgets) are explicitly separated."}</li>
+    <li>{isJa ? "未確認のライブラリを「無料」「商用可」と表示しません。" : "Unverified libraries are never labeled as free or commercially usable."}</li>
+  </ul>
+
+  <h2 id="scope">{headings[3].text}</h2>
+  <div class="callout warn">
+    {isJa
+      ? "本サイトの同一オリジンiframeは、Bootstrap / Bulma / Materialize / jQuery UI 等のCSS衝突とDOM競合を防ぐ「依存隔離」のための仕組みであり、信頼できない任意コードのセキュリティサンドボックスではありません。任意コードの自由実行機能は持たせず、管理されたデモのみを実行します。また表計算の数式処理に eval / new Function は一切使用していません。"
+      : "Same-origin iframes in Query Arrival isolate CSS/JS dependencies (Bootstrap, Bulma, Materialize, jQuery UI) from the documentation shell; they are NOT a security sandbox for untrusted user code. Only curated demos are executed, and spreadsheet formulas never use eval or new Function."}
+  </div>
+</DocsLayout>
