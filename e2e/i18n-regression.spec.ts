@@ -55,14 +55,21 @@ const FORBIDDEN_EN_UI_ON_JA = [
   "No matches found",
 ];
 
+function decodeNumericEntities(text: string): string {
+  return text
+    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#([0-9]+);/g, (_m, dec) => String.fromCodePoint(parseInt(dec, 10)));
+}
+
 function stripHiddenHtml(html: string): string {
-  return html
+  const stripped = html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<pre[\s\S]*?<\/pre>/gi, " ")
     .replace(/<code[\s\S]*?<\/code>/gi, " ")
     .replace(/<a[^>]*aria-label="Switch language"[^>]*>[\s\S]*?<\/a>/gi, " ")
     .replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, "\n");
+  return decodeNumericEntities(stripped);
 }
 
 test.describe("i18n regression: strict EN / JA separation", () => {
@@ -102,27 +109,23 @@ test.describe("i18n regression: strict EN / JA separation", () => {
     }
   });
 
-  test("Browser DOM check on key EN & JA routes plus desktop 1024px & 1280px header visibility", async ({
+  test("Browser DOM check on key EN & JA routes plus desktop 961px, 1024px & 1280px header non-overlap", async ({
     page,
   }) => {
-    for (const width of [1024, 1280]) {
+    for (const width of [961, 1024, 1280]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/");
-      await expect(page.locator("header .header-nav")).toBeVisible();
-      const homeLangBox = await page
-        .locator('header a[aria-label="Switch language"]')
-        .boundingBox();
-      expect(homeLangBox).not.toBeNull();
-      expect(homeLangBox!.x + homeLangBox!.width).toBeLessThanOrEqual(width);
-
-      await page.goto("/libraries/");
-      await expect(page.locator("header .header-nav")).toBeVisible();
-      const langBox = await page.locator('header a[aria-label="Switch language"]').boundingBox();
-      const themeBox = await page.locator("#theme-toggle-btn").boundingBox();
-      expect(langBox).not.toBeNull();
-      expect(themeBox).not.toBeNull();
-      expect(langBox!.x + langBox!.width).toBeLessThanOrEqual(width);
-      expect(themeBox!.x + themeBox!.width).toBeLessThanOrEqual(width);
+      for (const path of ["/", "/libraries/"]) {
+        await page.goto(path);
+        const navBox = await page.locator("header .header-nav").boundingBox();
+        const actionsBox = await page.locator("header .header-actions").boundingBox();
+        expect(navBox).not.toBeNull();
+        expect(actionsBox).not.toBeNull();
+        expect(
+          navBox!.x + navBox!.width,
+          `nav overlaps actions on ${path} at ${width}px`,
+        ).toBeLessThanOrEqual(actionsBox!.x + 1);
+        expect(actionsBox!.x + actionsBox!.width).toBeLessThanOrEqual(width);
+      }
     }
 
     for (const route of ["/", "/libraries/", "/libraries/select2/", "/recipes/advanced-search/"]) {
@@ -147,6 +150,42 @@ test.describe("i18n regression: strict EN / JA separation", () => {
         return out;
       });
       expect(leaked, `Browser DOM on ${route} leaked Japanese`).toEqual([]);
+    }
+
+    for (const jaRoute of [
+      "/ja/",
+      "/ja/libraries/",
+      "/ja/libraries/select2/",
+      "/ja/recipes/advanced-search/",
+    ]) {
+      await page.goto(jaRoute);
+      await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+      const visibleText = await page.evaluate(() => {
+        const parts: string[] = [];
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node: Node | null;
+        while ((node = walker.nextNode())) {
+          const text = (node.textContent || "").trim();
+          if (!text) continue;
+          const el = node.parentElement;
+          if (!el) continue;
+          if (
+            el.closest("script, style, pre, code, .demo-log-list, a[aria-label='Switch language']")
+          )
+            continue;
+          parts.push(text);
+        }
+        return parts.join("\n");
+      });
+      expect(visibleText, `Browser DOM on ${jaRoute} should contain Japanese`).toMatch(
+        JAPANESE_CHAR_RE,
+      );
+      for (const phrase of FORBIDDEN_EN_UI_ON_JA) {
+        expect(
+          visibleText,
+          `Browser DOM on ${jaRoute} leaked English UI phrase: "${phrase}"`,
+        ).not.toContain(phrase);
+      }
     }
   });
 });
