@@ -21,7 +21,7 @@ export function switchLocalePath(pathname: string, target: Locale): string {
 
 export const UI_STRINGS = {
   en: {
-    siteName: "jQuery Atlas",
+    siteName: "Query Arrival",
     siteTagline: "The systematic guide to the jQuery ecosystem & Web UI engineering",
     nav: {
       home: "Home",
@@ -127,7 +127,7 @@ export const UI_STRINGS = {
     },
   },
   ja: {
-    siteName: "jQuery Atlas",
+    siteName: "Query Arrival",
     siteTagline: "jQueryエコシステムとWeb UI実装を体系的に学ぶ総合ガイド",
     nav: {
       home: "ホーム",

@@ -1,4 +1,4 @@
-# jQuery Atlas (`jquery-arrival`)
+# Query Arrival (`jquery-arrival`)
 
 A bilingual (**English default `/` + Japanese `/ja/`**) technical guide to the jQuery ecosystem and practical Web UI engineering — built with **Astro 7 + Vite 8 (Vite+) + Bun + Pagefind**.
 

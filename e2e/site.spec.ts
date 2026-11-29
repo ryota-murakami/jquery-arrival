@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("jQuery Atlas bilingual site & real demos", () => {
+test.describe("Query Arrival bilingual site & real demos", () => {
   test("English default `/` and Japanese `/ja/` load cleanly with theme & search", async ({
     page,
   }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page).toHaveTitle(/Query Arrival/);
     await expect(page.locator("main h1, .sora-headline").first()).toContainText("jQuery");
 
     // Live hero search finds Select2

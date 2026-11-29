@@ -775,7 +775,7 @@ export const MOCK_POSTS: MockPost[] = [
     author: "tanaka_fe",
     authorName: "田中フロント",
     mentions: ["sato_ui", "kato_pm"],
-    text: "jQuery Atlas の高度検索と売上計画表の受入テストがすべてグリーンになった！",
+    text: "Query Arrival の高度検索と売上計画表の受入テストがすべてグリーンになった！",
     hashtags: ["jQuery", "Search", "Spreadsheet"],
     lang: "ja",
     createdAt: "2026-09-01",
