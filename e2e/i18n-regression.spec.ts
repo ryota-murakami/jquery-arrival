@@ -1,35 +1,28 @@
 import { expect, test } from "@playwright/test";
+import { LIBRARIES } from "../src/data/libraries";
+import { RECIPES } from "../src/data/recipes";
+import { UI_PARTS } from "../src/data/ui-parts";
 
 const JAPANESE_CHAR_RE = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/;
 
-const ROUTES = [
+const STATIC_ROUTES = [
   "/",
   "/getting-started/",
   "/ui-parts/",
-  "/ui-parts/select/",
-  "/ui-parts/modal/",
-  "/ui-parts/breadcrumb-tabs-accordion/",
   "/libraries/",
-  "/libraries/jquery/",
-  "/libraries/select2/",
-  "/libraries/datatables/",
-  "/libraries/jspreadsheet-ce/",
-  "/libraries/bulma/",
-  "/libraries/sweetalert2/",
-  "/libraries/handsontable/",
-  "/libraries/swiper/",
   "/recipes/",
-  "/recipes/advanced-search/",
-  "/recipes/spreadsheet-app/",
-  "/recipes/order-admin/",
-  "/recipes/booking-calendar/",
-  "/recipes/ec-product/",
-  "/recipes/cookie-consent/",
   "/frameworks/",
   "/comparisons/",
   "/learning-paths/",
   "/glossary/",
   "/policy/",
+];
+
+const ALL_ROUTES = [
+  ...STATIC_ROUTES,
+  ...UI_PARTS.map((p) => `/ui-parts/${p.slug}/`),
+  ...RECIPES.map((r) => `/recipes/${r.slug}/`),
+  ...LIBRARIES.map((l) => `/libraries/${l.slug}/`),
 ];
 
 const FORBIDDEN_EN_UI_ON_JA = [
@@ -62,19 +55,82 @@ const FORBIDDEN_EN_UI_ON_JA = [
   "No matches found",
 ];
 
+function stripHiddenHtml(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<pre[\s\S]*?<\/pre>/gi, " ")
+    .replace(/<code[\s\S]*?<\/code>/gi, " ")
+    .replace(/<a[^>]*aria-label="Switch language"[^>]*>[\s\S]*?<\/a>/gi, " ")
+    .replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, "\n");
+}
+
 test.describe("i18n regression: strict EN / JA separation", () => {
-  test("English routes contain zero unintended Japanese characters in visible UI & content", async ({
+  test("All 111 English routes contain zero unintended Japanese characters in rendered HTML", async ({
+    request,
+  }) => {
+    for (const route of ALL_ROUTES) {
+      const res = await request.get(route);
+      expect(res.status(), `EN route ${route} status`).toBe(200);
+      const html = await res.text();
+      expect(html, `EN route ${route} html lang`).toContain('<html lang="en">');
+      const visible = stripHiddenHtml(html);
+      const leaks = visible
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l && JAPANESE_CHAR_RE.test(l));
+      expect(leaks, `EN route ${route} leaked Japanese text`).toEqual([]);
+    }
+  });
+
+  test("All 111 Japanese routes (/ja/...) render Japanese content with zero English UI chrome leaks", async ({
+    request,
+  }) => {
+    for (const route of ALL_ROUTES) {
+      const jaRoute = route === "/" ? "/ja/" : `/ja${route}`;
+      const res = await request.get(jaRoute);
+      expect(res.status(), `JA route ${jaRoute} status`).toBe(200);
+      const html = await res.text();
+      expect(html, `JA route ${jaRoute} html lang`).toContain('<html lang="ja">');
+      const visible = stripHiddenHtml(html);
+      expect(visible, `JA route ${jaRoute} should contain Japanese text`).toMatch(JAPANESE_CHAR_RE);
+      for (const phrase of FORBIDDEN_EN_UI_ON_JA) {
+        expect(visible, `JA route ${jaRoute} leaked English UI phrase: "${phrase}"`).not.toContain(
+          phrase,
+        );
+      }
+    }
+  });
+
+  test("Browser DOM check on key EN & JA routes plus desktop 1024px & 1280px header visibility", async ({
     page,
   }) => {
-    for (const route of ROUTES) {
+    for (const width of [1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      await expect(page.locator("header .header-nav")).toBeVisible();
+      const homeLangBox = await page
+        .locator('header a[aria-label="Switch language"]')
+        .boundingBox();
+      expect(homeLangBox).not.toBeNull();
+      expect(homeLangBox!.x + homeLangBox!.width).toBeLessThanOrEqual(width);
+
+      await page.goto("/libraries/");
+      await expect(page.locator("header .header-nav")).toBeVisible();
+      const langBox = await page.locator('header a[aria-label="Switch language"]').boundingBox();
+      const themeBox = await page.locator("#theme-toggle-btn").boundingBox();
+      expect(langBox).not.toBeNull();
+      expect(themeBox).not.toBeNull();
+      expect(langBox!.x + langBox!.width).toBeLessThanOrEqual(width);
+      expect(themeBox!.x + themeBox!.width).toBeLessThanOrEqual(width);
+    }
+
+    for (const route of ["/", "/libraries/", "/libraries/select2/", "/recipes/advanced-search/"]) {
       await page.goto(route);
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
-      const title = await page.title();
-      expect(title, `EN title on ${route} leaked Japanese: ${title}`).not.toMatch(JAPANESE_CHAR_RE);
-
-      const leakedLines = await page.evaluate(() => {
+      const leaked = await page.evaluate(() => {
         const jp = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/;
-        const leaks: string[] = [];
+        const out: string[] = [];
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         let node: Node | null;
         while ((node = walker.nextNode())) {
@@ -86,64 +142,11 @@ test.describe("i18n regression: strict EN / JA separation", () => {
             el.closest("script, style, pre, code, .demo-log-list, a[aria-label='Switch language']")
           )
             continue;
-          leaks.push(text.slice(0, 120));
+          out.push(text.slice(0, 120));
         }
-        return leaks;
+        return out;
       });
-
-      expect(leakedLines, `EN route ${route} leaked Japanese text`).toEqual([]);
+      expect(leaked, `Browser DOM on ${route} leaked Japanese`).toEqual([]);
     }
-  });
-
-  test("Japanese routes (/ja/...) render Japanese content with zero English UI chrome leaks", async ({
-    page,
-  }) => {
-    for (const route of ROUTES) {
-      const jaRoute = route === "/" ? "/ja/" : `/ja${route}`;
-      await page.goto(jaRoute);
-      await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-
-      const visibleText = await page.evaluate(() => {
-        const parts: string[] = [];
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        let node: Node | null;
-        while ((node = walker.nextNode())) {
-          const text = (node.textContent || "").trim();
-          if (!text) continue;
-          const el = node.parentElement;
-          if (!el) continue;
-          if (
-            el.closest("script, style, pre, code, .demo-log-list, a[aria-label='Switch language']")
-          )
-            continue;
-          parts.push(text);
-        }
-        return parts.join("\n");
-      });
-
-      expect(visibleText, `JA route ${jaRoute} should contain Japanese text`).toMatch(
-        JAPANESE_CHAR_RE,
-      );
-
-      for (const phrase of FORBIDDEN_EN_UI_ON_JA) {
-        expect(
-          visibleText,
-          `JA route ${jaRoute} leaked English UI phrase: "${phrase}"`,
-        ).not.toContain(phrase);
-      }
-    }
-  });
-
-  test("Desktop 1280px header actions (language switch & theme toggle) are not clipped", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/libraries/");
-    const langBox = await page.locator('header a[aria-label="Switch language"]').boundingBox();
-    const themeBox = await page.locator("#theme-toggle-btn").boundingBox();
-    expect(langBox).not.toBeNull();
-    expect(themeBox).not.toBeNull();
-    expect(langBox!.x + langBox!.width).toBeLessThanOrEqual(1280);
-    expect(themeBox!.x + themeBox!.width).toBeLessThanOrEqual(1280);
   });
 });
