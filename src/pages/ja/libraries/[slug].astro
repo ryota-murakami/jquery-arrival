@@ -1,0 +1,10 @@
+---
+import LibraryDetailView from "../../../views/LibraryDetailView.astro";
+import { LIBRARIES } from "../../../data/libraries";
+
+export function getStaticPaths() {
+  return LIBRARIES.map((lib) => ({ params: { slug: lib.slug }, props: { lib } }));
+}
+const { lib } = Astro.props;
+---
+<LibraryDetailView lib={lib} lang="ja" />
